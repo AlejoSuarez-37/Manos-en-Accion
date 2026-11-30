@@ -26,13 +26,32 @@ import { CreateNewsTables1795824000000 } from './migrations/1795824000000-Create
 import { NewsModule } from './news/news.module.js';
 import { CreateBannersTable1795737600000 } from './migrations/1795737600000-CreateBannersTable.js';
 import { BannersModule } from './banners/banners.module.js';
-
+import { ContactModule } from './contact/contact.module.js';
+import { FileTransport, MailerModule } from '@nestjs-modules/mailer';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envSchema,
+    }),
+    MailerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        transport:
+          config.getOrThrow<string>('MAIL_TRANSPORT') === 'smtp'
+            ? config.getOrThrow<string>('SMTP_URL')
+            : new FileTransport({ directory: 'var/mail' }),
+        defaults: {
+          from: config.getOrThrow<string>('MAIL_FROM'),
+        },
+        sendTimeout: 15_000,
+        retry: {
+          attempts: 3,
+          backoff: { delay: 1_000, factor: 2, maxDelay: 10_000 },
+        },
+      }),
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
@@ -87,6 +106,7 @@ import { BannersModule } from './banners/banners.module.js';
     SponsorsModule,
     NewsModule,
     BannersModule,
+    ContactModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

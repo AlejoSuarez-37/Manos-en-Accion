@@ -28,6 +28,8 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('docs', app, document);
 
+  app.enableShutdownHooks();
+
   await app.listen(config.getOrThrow<number>('PORT'));
 }
 await bootstrap();
