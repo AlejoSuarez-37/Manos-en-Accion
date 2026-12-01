@@ -1,15 +1,15 @@
 import { BadGatewayException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import type { MailerService } from '@nestjs-modules/mailer';
+import type { MailSender } from '../mail/mail-sender.port.js';
 import { ContactService } from './contact.service.js';
 
 describe('ContactService', () => {
-    let sendMail: ReturnType<typeof vi.fn>;
+    let send: ReturnType<typeof vi.fn>;
     let service: ContactService;
 
     beforeEach(() => {
-        sendMail = vi.fn().mockResolvedValue(undefined);
-        const mailerService = { sendMail } as unknown as MailerService;
+        send = vi.fn().mockResolvedValue(undefined);
+        const mailSender = { send } as unknown as MailSender;
         const config = {
             getOrThrow: (key: string) =>
                 ({
@@ -17,7 +17,7 @@ describe('ContactService', () => {
                     CONTACT_VOLUNTEER_EMAIL: 'voluntarios@example.com',
                 })[key],
         } as unknown as ConfigService;
-        service = new ContactService(mailerService, config);
+        service = new ContactService(mailSender, config);
     });
 
     it('envía la consulta corporativa a la casilla corporativa con Reply-To', async () => {
@@ -29,7 +29,7 @@ describe('ContactService', () => {
             }),
         ).resolves.toEqual({ message: 'Correo enviado correctamente' });
 
-        const options = sendMail.mock.calls[0][0];
+        const options = send.mock.calls[0][0];
         expect(options.to).toBe('info@example.com');
         expect(options.replyTo).toBe('empresa@example.com');
         expect(options.subject).toBe('Alianza');
@@ -44,14 +44,14 @@ describe('ContactService', () => {
             message: 'Quiero sumarme',
         });
 
-        const options = sendMail.mock.calls[0][0];
+        const options = send.mock.calls[0][0];
         expect(options.to).toBe('voluntarios@example.com');
         expect(options.replyTo).toBe('voluntario@example.com');
         expect(options.subject).toBe('Postulante a Voluntariado');
     });
 
     it('convierte fallos de SMTP en BadGatewayException', async () => {
-        sendMail.mockRejectedValueOnce(new Error('SMTP caído'));
+        send.mockRejectedValueOnce(new Error('SMTP caído'));
 
         await expect(
             service.sendCorporate({

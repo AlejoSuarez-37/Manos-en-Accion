@@ -1,7 +1,7 @@
-import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
+import { BadGatewayException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MailerService } from '@nestjs-modules/mailer';
 import { randomUUID } from 'node:crypto';
+import { MAIL_SENDER, type MailSender } from '../mail/mail-sender.port.js';
 import type {
     CorporateContactDto,
     VolunteerApplicationDto,
@@ -17,7 +17,8 @@ export class ContactService {
     private readonly logger = new Logger(ContactService.name);
 
     constructor(
-        private readonly mailerService: MailerService,
+        @Inject(MAIL_SENDER)
+        private readonly mailSender: MailSender,
         private readonly config: ConfigService,
     ) { }
 
@@ -47,7 +48,7 @@ export class ContactService {
         mail: MailContent,
     ): Promise<ContactResult> {
         try {
-            await this.mailerService.sendMail({
+            await this.mailSender.send({
                 to,
                 replyTo,
                 subject: mail.subject,
