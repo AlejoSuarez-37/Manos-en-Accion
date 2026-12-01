@@ -12,6 +12,17 @@ const folderSchema = z.preprocess(
   z.string().min(1).default('manos-en-accion'),
 );
 
+const optionalEmail = (fallback: string) =>
+  z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.email().default(fallback),
+  );
+
+const optionalUrl = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.url().optional(),
+);
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -31,6 +42,11 @@ export const envSchema = z
     CLOUDINARY_API_KEY: optionalNonEmpty,
     CLOUDINARY_API_SECRET: optionalNonEmpty,
     CLOUDINARY_FOLDER: folderSchema,
+    MAIL_TRANSPORT: z.enum(['file', 'smtp']).default('file'),
+    SMTP_URL: optionalUrl,
+    MAIL_FROM: optionalEmail('no-reply@example.com'),
+    CONTACT_CORPORATE_EMAIL: optionalEmail('info@example.com'),
+    CONTACT_VOLUNTEER_EMAIL: optionalEmail('voluntarios@example.com'),
   })
   .passthrough()
   .superRefine((env, context) => {
@@ -80,6 +96,61 @@ export const envSchema = z
         message: 'SEED_ADMIN_PASSWORD must not be a placeholder in production',
       });
 
+    }
+
+    if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'SMTP_URL es obligatorio cuando MAIL_TRANSPORT es smtp',
+      });
+    }
+
+    if (env.SMTP_URL && !/^smtps?:\/\//.test(env.SMTP_URL)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'SMTP_URL debe usar el esquema smtp:// o smtps://',
+      });
+    }
+
+    if (env.NODE_ENV === 'production') {
+      if (env.MAIL_TRANSPORT !== 'smtp') {
+        context.addIssue({
+          code: 'custom',
+          path: ['MAIL_TRANSPORT'],
+          message: 'MAIL_TRANSPORT debe ser smtp en producción',
+        });
+      }
+
+      for (const name of [
+        'SMTP_URL',
+        'MAIL_FROM',
+        'CONTACT_CORPORATE_EMAIL',
+        'CONTACT_VOLUNTEER_EMAIL',
+      ] as const) {
+        if (!env[name]) {
+          context.addIssue({
+            code: 'custom',
+            path: [name],
+            message: `${name} es obligatorio en producción`,
+          });
+        }
+      }
+
+      for (const name of [
+        'MAIL_FROM',
+        'CONTACT_CORPORATE_EMAIL',
+        'CONTACT_VOLUNTEER_EMAIL',
+      ] as const) {
+        if (/example\.(com|org)|change[-_]?me|placeholder/i.test(env[name])) {
+          context.addIssue({
+            code: 'custom',
+            path: [name],
+            message: `${name} no puede ser un valor de ejemplo en producción`,
+          });
+        }
+      }
     }
   });
 
