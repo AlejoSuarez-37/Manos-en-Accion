@@ -27,7 +27,7 @@ import { NewsModule } from './news/news.module.js';
 import { CreateBannersTable1795737600000 } from './migrations/1795737600000-CreateBannersTable.js';
 import { BannersModule } from './banners/banners.module.js';
 import { ContactModule } from './contact/contact.module.js';
-import { FileTransport, MailerModule } from '@nestjs-modules/mailer';
+import { MailModule } from './mail/mail.module.js';
 
 @Module({
   imports: [
@@ -35,24 +35,7 @@ import { FileTransport, MailerModule } from '@nestjs-modules/mailer';
       isGlobal: true,
       validationSchema: envSchema,
     }),
-    MailerModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        transport:
-          config.getOrThrow<string>('MAIL_TRANSPORT') === 'smtp'
-            ? config.getOrThrow<string>('SMTP_URL')
-            : new FileTransport({ directory: 'var/mail' }),
-        defaults: {
-          from: config.getOrThrow<string>('MAIL_FROM'),
-        },
-        sendTimeout: 15_000,
-        retry: {
-          attempts: 3,
-          backoff: { delay: 1_000, factor: 2, maxDelay: 10_000 },
-        },
-      }),
-    }),
+    MailModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
