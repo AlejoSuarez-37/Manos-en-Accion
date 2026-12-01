@@ -26,7 +26,8 @@ import { CreateNewsTables1795824000000 } from './migrations/1795824000000-Create
 import { NewsModule } from './news/news.module.js';
 import { CreateBannersTable1795737600000 } from './migrations/1795737600000-CreateBannersTable.js';
 import { BannersModule } from './banners/banners.module.js';
-
+import { ContactModule } from './contact/contact.module.js';
+import { MailModule } from './mail/mail.module.js';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { BannersModule } from './banners/banners.module.js';
       isGlobal: true,
       validationSchema: envSchema,
     }),
+    MailModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -87,6 +89,7 @@ import { BannersModule } from './banners/banners.module.js';
     SponsorsModule,
     NewsModule,
     BannersModule,
+    ContactModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
