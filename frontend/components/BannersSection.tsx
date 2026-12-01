@@ -51,11 +51,6 @@ export default function BannersSection() {
   };
 
   const main = banners[active];
-  const thumbCount = Math.min(2, Math.max(total - 1, 0));
-  const thumbs = Array.from(
-    { length: thumbCount },
-    (_, index) => banners[(active + index + 1) % total],
-  );
 
   return (
     <section
@@ -63,70 +58,29 @@ export default function BannersSection() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div
-        className={`grid gap-3 ${
-          thumbs.length > 0 ? "lg:grid-cols-[minmax(0,1fr)_170px]" : ""
-        }`}
-      >
-        <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-tint lg:aspect-auto lg:h-[420px]">
-          {status === "loading" && (
-            <div className="absolute inset-0 animate-pulse bg-tint" />
-          )}
+      <div className="relative aspect-[16/9] overflow-hidden rounded-3xl bg-tint">
+        {status === "loading" && (
+          <div className="absolute inset-0 animate-pulse bg-tint" />
+        )}
 
-          {status === "error" && (
-            <Placeholder message="No pudimos cargar los banners." />
-          )}
+        {status === "error" && (
+          <Placeholder message="No pudimos cargar los banners." />
+        )}
 
-          {status === "ready" && !main && (
-            <Placeholder message="Todavía no hay banners cargados." />
-          )}
+        {status === "ready" && !main && (
+          <Placeholder message="Todavía no hay banners cargados." />
+        )}
 
-          {main && (
-            <Image
-              key={main.id}
-              src={main.imageUrl}
-              alt={`Banner ${active + 1} de Manos en Acción`}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 72vw"
-              className="object-cover"
-            />
-          )}
-        </div>
-
-        {thumbs.length > 0 && (
-          <div
-            className={`grid gap-3 ${
-              thumbs.length === 1 ? "grid-cols-1" : "grid-cols-2 lg:grid-cols-1"
-            }`}
-          >
-            {thumbs.map((banner) => (
-              <button
-                key={banner.id}
-                type="button"
-                onClick={() =>
-                  goTo(banners.findIndex((item) => item.id === banner.id))
-                }
-                className={`group relative overflow-hidden rounded-2xl bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
-                  thumbs.length === 1
-                    ? "aspect-[16/10] lg:aspect-auto lg:h-[420px]"
-                    : "aspect-[4/3] lg:aspect-auto lg:h-[204px]"
-                }`}
-                aria-label={`Ver banner ${banner.position}`}
-              >
-                <Image
-                  src={banner.imageUrl}
-                  alt=""
-                  fill
-                  sizes="170px"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">
-                  {String(banner.position).padStart(2, "0")}
-                </span>
-              </button>
-            ))}
-          </div>
+        {main && (
+          <Image
+            key={main.id}
+            src={main.imageUrl}
+            alt={`Banner ${active + 1} de Manos en Acción`}
+            fill
+            priority
+            sizes="(max-width: 1023px) calc(100vw - 40px), (max-width: 1240px) calc(100vw - 64px), 1176px"
+            style={{ objectFit: "cover" }}
+          />
         )}
       </div>
 

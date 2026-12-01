@@ -62,12 +62,16 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
       secure: true,
       resource_type: 'image',
       transformation: [
-        {
-          width: rule.width,
-          height: rule.height,
-          crop: rule.crop,
-          ...(rule.gravity ? { gravity: rule.gravity } : {}),
-        },
+        ...(rule.width !== undefined && rule.height !== undefined
+          ? [
+              {
+                width: rule.width,
+                height: rule.height,
+                crop: rule.crop,
+                ...(rule.gravity ? { gravity: rule.gravity } : {}),
+              },
+            ]
+          : []),
         { quality: 'auto', fetch_format: 'auto' },
       ],
     });

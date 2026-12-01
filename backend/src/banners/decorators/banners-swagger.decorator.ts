@@ -38,7 +38,7 @@ export function ApiCreateBanner() {
         ApiOperation({
             summary: 'Crear banner',
             description:
-                'Sube una imagen al carrusel y asigna automáticamente la última posición. Dimensiones recomendadas: 1920x600px, JPG/PNG/WebP, máximo 5 MiB.',
+                'Sube una imagen al carrusel y asigna automáticamente la última posición. La imagen se sirve con sus dimensiones originales, sin recorte; se recomienda 1920x1080px (16:9), JPG/PNG/WebP, máximo 5 MiB.',
         }),
         ApiBody({
             description: 'Archivo de imagen del banner',
