@@ -46,13 +46,13 @@ const imageUpload = () =>
 
 @Controller('news')
 export class NewsController {
-  constructor(private readonly newsService: NewsService) {}
+  constructor(private readonly newsService: NewsService) { }
 
   @Get()
   @Public()
   @ApiFindNews()
   findAll(@Query({ schema: listNewsQuerySchema }) query: ListNewsQueryDto) {
-    return this.newsService.findAll(query.category);
+    return this.newsService.findAll(query);
   }
 
   @Post('preview')

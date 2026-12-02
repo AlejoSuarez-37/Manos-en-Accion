@@ -34,11 +34,17 @@ export function ApiFindNews() {
       enum: [...newsCategories],
       description: 'Categoría de la noticia',
     }),
+    ApiQuery({
+      name: 'search',
+      required: false,
+      type: 'string',
+      description: 'Busca coincidencias parciales en el título o subtítulo de la noticia',
+    }),
     ApiResponse({
       status: 200,
       description: 'Noticias obtenidas correctamente',
     }),
-    ApiResponse({ status: 400, description: 'Categoría inválida' }),
+    ApiResponse({ status: 400, description: 'Categoría inválida o término de búsqueda inválido' }),
   );
 }
 

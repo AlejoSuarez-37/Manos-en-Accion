@@ -4,8 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import type { CreateNewsDto, UpdateNewsDto } from '../schemas/news.schemas.js';
+import { ILike, Repository } from 'typeorm';
+import type {
+  CreateNewsDto,
+  ListNewsQueryDto,
+  UpdateNewsDto
+} from '../schemas/news.schemas.js';
 import { NEWS_IMAGE_RULE } from '../storage/image-rules.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { User } from '../users/entities/user.entity.js';
@@ -31,7 +35,7 @@ export class NewsService {
     @InjectRepository(News)
     private readonly news: Repository<News>,
     private readonly storage: StorageService,
-  ) {}
+  ) { }
 
   preview(input: CreateNewsDto): NewsPreview {
     return {
@@ -43,9 +47,23 @@ export class NewsService {
     };
   }
 
-  async findAll(category?: NewsCategory): Promise<PublicNews[]> {
+  async findAll(query: ListNewsQueryDto = {}): Promise<PublicNews[]> {
+    const { category, search } = query;
+    const term = search?.trim();
+    const pattern = term ? `%${this.escapeLike(term)}%` : undefined;
+
+    const scope = category ? { category } : {};
+    const where = pattern
+      ? [
+        { ...scope, title: ILike(pattern) },
+        { ...scope, subtitle: ILike(pattern) },
+      ]
+      : category
+        ? scope
+        : undefined;
+
     const items = await this.news.find({
-      ...(category ? { where: { category } } : {}),
+      ...(where ? { where } : {}),
       relations: { author: true },
       order: { publishedAt: 'DESC' },
     });
@@ -153,6 +171,10 @@ export class NewsService {
       );
     }
     return bodyHtml;
+  }
+
+  private escapeLike(value: string): string {
+    return value.replace(/[\\%_]/g, (char) => `\\${char}`);
   }
 
   private async findOneEntity(id: string): Promise<News> {
