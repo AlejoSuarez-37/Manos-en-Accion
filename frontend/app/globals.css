@@ -10,6 +10,7 @@
   --muted: #5a6b70;
   --line: #d6d3ca;
   --accent: #1f8a8a;
+  --focus-areas: #8ac6d6;
 }
 
 @theme inline {
@@ -22,6 +23,7 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-focus-areas: var(--focus-areas);
   --font-sans: var(--font-geist-sans);
   --font-serif: var(--font-fraunces);
   --font-mono: var(--font-geist-mono);
