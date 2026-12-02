@@ -165,6 +165,54 @@ describe('News (e2e)', () => {
     await request(server).get(`/news/${unknownId}`).expect(404);
   });
 
+  it('busca por coincidencia parcial en título o subtítulo y combina con categoría', async () => {
+    const admin = await signIn(adminEmail, adminPassword);
+
+    await createNews(admin, {
+      ...datos,
+      title: 'Taller de huerta',
+      subtitle: 'Cultivo urbano',
+      file: png(),
+    }).expect(201);
+    await createNews(admin, {
+      ...datos,
+      title: 'Encuentro de voluntarios',
+      subtitle: 'Huerta comunitaria',
+      category: 'Voluntariado',
+      file: png(),
+    }).expect(201);
+    await createNews(admin, {
+      ...datos,
+      title: 'Feria de libros',
+      category: 'Actividades',
+      file: png(),
+    }).expect(201);
+
+    const porTitulo = await request(server)
+      .get('/news?search=huerta')
+      .expect(200);
+    expect(
+      porTitulo.body.map((noticia: { title: string }) => noticia.title),
+    ).toEqual(
+      expect.arrayContaining(['Taller de huerta', 'Encuentro de voluntarios']),
+    );
+
+    const combinado = await request(server)
+      .get('/news?search=huerta&category=Voluntariado')
+      .expect(200);
+    expect(combinado.body).toHaveLength(1);
+    expect(combinado.body[0].title).toBe('Encuentro de voluntarios');
+
+    const sinResultados = await request(server)
+      .get('/news?search=inexistente')
+      .expect(200);
+    expect(sinResultados.body).toEqual([]);
+
+    await request(server)
+      .get(`/news?search=${'a'.repeat(101)}`)
+      .expect(400);
+  });
+
   it('exige sesión para escrituras y valida datos, imagen y errores del proveedor', async () => {
     await createNews(request.agent(server), {
       ...datos,

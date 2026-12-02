@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Repository } from 'typeorm';
+import { ILike, Repository } from 'typeorm';
 import {
   createNewsSchema,
   listNewsQuerySchema,
@@ -174,7 +174,7 @@ describe('NewsService', () => {
       noticia({ category: 'Proyectos', imageKey: 'news/proyecto.png' }),
     ]);
 
-    const result = await service.findAll('Proyectos');
+    const result = await service.findAll({ category: 'Proyectos' });
 
     expect(newsRepo.find).toHaveBeenCalledWith({
       where: { category: 'Proyectos' },
@@ -187,13 +187,57 @@ describe('NewsService', () => {
     });
   });
 
-  it('lista sin filtro cuando no se indica categoría', async () => {
+  it('lista sin filtro cuando no se indica categoría ni búsqueda', async () => {
     await service.findAll();
 
     expect(newsRepo.find).toHaveBeenCalledWith({
       relations: { author: true },
       order: { publishedAt: 'DESC' },
     });
+  });
+
+  it('busca por título o subtítulo con coincidencia parcial', async () => {
+    newsRepo.find.mockResolvedValueOnce([
+      noticia({ title: 'Taller de huerta' }),
+    ]);
+
+    const result = await service.findAll({ search: 'huerta' });
+
+    expect(newsRepo.find).toHaveBeenCalledWith({
+      where: [
+        { title: ILike('%huerta%') },
+        { subtitle: ILike('%huerta%') },
+      ],
+      relations: { author: true },
+      order: { publishedAt: 'DESC' },
+    });
+    expect(result[0].title).toBe('Taller de huerta');
+  });
+
+  it('combina búsqueda y categoría en todas las condiciones', async () => {
+    await service.findAll({ search: 'huerta', category: 'Proyectos' });
+
+    expect(newsRepo.find).toHaveBeenCalledWith({
+      where: [
+        { category: 'Proyectos', title: ILike('%huerta%') },
+        { category: 'Proyectos', subtitle: ILike('%huerta%') },
+      ],
+      relations: { author: true },
+      order: { publishedAt: 'DESC' },
+    });
+  });
+
+  it('escapa los comodines del término de búsqueda', async () => {
+    await service.findAll({ search: '50%_off' });
+
+    expect(newsRepo.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: [
+          { title: ILike('%50\\%\\_off%') },
+          { subtitle: ILike('%50\\%\\_off%') },
+        ],
+      }),
+    );
   });
 
   it('lanza 404 al buscar una noticia inexistente', async () => {
