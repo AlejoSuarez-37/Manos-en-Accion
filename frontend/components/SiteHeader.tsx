@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 
 const navLinks = [
-  { label: "Ejes de acción", href: "#ejes-de-accion" },
-  { label: "¿Quiénes somos?", href: "#quienes-somos" },
-  { label: "Contacto", href: "#contacto" },
+  { label: "Ejes de acción", href: "/#ejes-de-accion" },
+  { label: "¿Quiénes somos?", href: "/#quienes-somos" },
+  { label: "Contacto", href: "/#contacto" },
   { label: "Noticias", href: "#" },
   { label: "Administración", href: "#" },
 ];

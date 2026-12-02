@@ -41,7 +41,11 @@ export default function NewsSection() {
   }, []);
 
   return (
-    <section aria-labelledby="news-heading">
+    <section
+      id="noticias"
+      aria-labelledby="news-heading"
+      className="scroll-mt-24 lg:scroll-mt-32"
+    >
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted">

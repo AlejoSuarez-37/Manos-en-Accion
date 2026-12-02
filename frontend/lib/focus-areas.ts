@@ -21,3 +21,7 @@ export interface PublicFocusArea {
 export function getFocusAreas(): Promise<PublicFocusArea[]> {
   return api<PublicFocusArea[]>("/focus-areas");
 }
+
+export function getFocusArea(id: string): Promise<PublicFocusArea> {
+  return api<PublicFocusArea>(`/focus-areas/${encodeURIComponent(id)}`);
+}

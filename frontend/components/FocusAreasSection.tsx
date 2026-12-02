@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getFocusAreas, type PublicFocusArea } from "@/lib/focus-areas";
 
@@ -77,8 +78,8 @@ export default function FocusAreasSection() {
 function FocusAreaCard({ area }: { area: PublicFocusArea }) {
   return (
     <article className="flex flex-col items-center text-center">
-      <button
-        type="button"
+      <Link
+        href={`/ejes/${area.id}`}
         aria-label={`Eje de acción: ${area.name}`}
         className="group relative aspect-square w-28 overflow-hidden rounded-full border-2 border-line bg-tint transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:ring-offset-focus-areas sm:w-32"
       >
@@ -92,22 +93,27 @@ function FocusAreaCard({ area }: { area: PublicFocusArea }) {
           sizes="(max-width: 640px) 112px, 128px"
           className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
-      </button>
+      </Link>
 
       <h3 className="mt-4 font-serif text-xl leading-snug text-foreground">
-        {area.name}
+        <Link
+          href={`/ejes/${area.id}`}
+          className="transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:ring-offset-focus-areas"
+        >
+          {area.name}
+        </Link>
       </h3>
 
       {area.workshops.length > 0 ? (
         <div className="mt-4 flex flex-col items-center gap-1.5">
           {area.workshops.map((workshop) => (
-            <button
+            <Link
               key={workshop.id}
-              type="button"
+              href={`/ejes/${area.id}#taller-${workshop.id}`}
               className="rounded-sm text-sm leading-relaxed text-brand-blue-dark underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:ring-offset-focus-areas"
             >
               {workshop.title}
-            </button>
+            </Link>
           ))}
         </div>
       ) : (
