@@ -1,0 +1,69 @@
+import Image from "next/image";
+import Link from "next/link";
+
+const navLinks = [
+  { label: "Quiénes somos", href: "#" },
+  { label: "Ejes de acción", href: "#" },
+  { label: "Noticias", href: "#" },
+  { label: "Contacto", href: "#" },
+  { label: "Administración", href: "#" },
+];
+
+export default function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-line/60 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-[1240px] items-center justify-between gap-6 px-5 py-4 lg:px-8 lg:py-5">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center"
+          aria-label="Manos en Acción — Inicio"
+        >
+          <Image
+            src="/logo.jpg"
+            alt="Manos en Acción"
+            width={96}
+            height={96}
+            priority
+            className="h-16 w-16 rounded-xl object-contain lg:h-20 lg:w-20"
+          />
+        </Link>
+
+        <nav
+          className="hidden items-center gap-6 lg:flex"
+          aria-label="Navegación principal"
+        >
+          {navLinks.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              className="text-sm font-medium text-foreground/75 transition-colors hover:text-brand-blue"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+
+        <a
+          href="#"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark"
+        >
+          Quiero donar
+          <HeartIcon className="h-4 w-4 text-white" />
+        </a>
+      </div>
+    </header>
+  );
+}
+
+function HeartIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 21s-7.5-4.6-9.5-9.1C1.2 8.5 3 5 6.4 5c2 0 3.4 1.1 4.3 2.4l1.3 1.9 1.3-1.9C14.2 6.1 15.6 5 17.6 5 21 5 22.8 8.5 21.5 11.9 19.5 16.4 12 21 12 21Z" />
+    </svg>
+  );
+}
