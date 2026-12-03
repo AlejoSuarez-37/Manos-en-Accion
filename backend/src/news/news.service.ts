@@ -16,10 +16,17 @@ import type { User } from '../users/entities/user.entity.js';
 import {
   News,
   type NewsCategory,
+  type PaginatedNews,
   type PublicNews,
 } from './entities/news.entity.js';
-import { hasNewsBodyContent, sanitizeNewsBody } from './news-body.js';
-import { toPublicNews } from './news.mapper.js';
+import {
+  hasNewsBodyContent,
+  sanitizeNewsBody
+} from './news-body.js';
+import {
+  toPublicNews,
+  toPublicNewsListItem
+} from './news.mapper.js';
 
 export interface NewsPreview {
   title: string;
@@ -47,8 +54,8 @@ export class NewsService {
     };
   }
 
-  async findAll(query: ListNewsQueryDto = {}): Promise<PublicNews[]> {
-    const { category, search } = query;
+  async findAll(query: ListNewsQueryDto = {}): Promise<PaginatedNews> {
+    const { category, search, page = 1, limit = 10 } = query;
     const term = search?.trim();
     const pattern = term ? `%${this.escapeLike(term)}%` : undefined;
 
@@ -62,13 +69,21 @@ export class NewsService {
         ? scope
         : undefined;
 
-    const items = await this.news.find({
+    const [items, total] = await this.news.findAndCount({
       ...(where ? { where } : {}),
       relations: { author: true },
-      order: { publishedAt: 'DESC' },
+      order: { publishedAt: 'DESC', id: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
 
-    return items.map((item) => toPublicNews(item, this.storage));
+    return {
+      items: items.map((item) => toPublicNewsListItem(item, this.storage)),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findOne(id: string): Promise<PublicNews> {

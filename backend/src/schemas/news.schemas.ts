@@ -35,6 +35,8 @@ export const updateNewsSchema = z
 export const listNewsQuerySchema = z.object({
   category: categorySchema.optional(),
   search: searchSchema,
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(20).optional(),
 });
 
 export const newsIdParamSchema = z.uuid();

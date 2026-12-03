@@ -26,7 +26,7 @@ export function ApiFindNews() {
     ApiOperation({
       summary: 'Listar noticias',
       description:
-        'Devuelve las novedades institucionales para la vista pública y el panel. El query param category es opcional y filtra por categoría.',
+        'Devuelve las novedades institucionales paginadas para la vista pública y el panel. Los query params category y search son opcionales; page y limit controlan la paginación.',
     }),
     ApiQuery({
       name: 'category',
@@ -40,11 +40,29 @@ export function ApiFindNews() {
       type: 'string',
       description: 'Busca coincidencias parciales en el título o subtítulo de la noticia',
     }),
+    ApiQuery({
+      name: 'page',
+      required: false,
+      type: 'integer',
+      example: 1,
+      description: 'Número de página (por defecto 1)',
+    }),
+    ApiQuery({
+      name: 'limit',
+      required: false,
+      type: 'integer',
+      example: 10,
+      description: 'Noticias por página (por defecto 10, máximo 20)',
+    }),
     ApiResponse({
       status: 200,
       description: 'Noticias obtenidas correctamente',
     }),
-    ApiResponse({ status: 400, description: 'Categoría inválida o término de búsqueda inválido' }),
+    ApiResponse({
+      status: 400,
+      description:
+        'Categoría inválida, término de búsqueda inválido o paginación inválida',
+    }),
   );
 }
 
