@@ -2,17 +2,17 @@ import Image from "next/image";
 import Link from "next/link";
 
 const navLinks = [
-  { label: "Quiénes somos", href: "#" },
-  { label: "Ejes de acción", href: "#" },
+  { label: "Ejes de acción", href: "/#ejes-de-accion" },
+  { label: "¿Quiénes somos?", href: "/#quienes-somos" },
+  { label: "Contacto", href: "/#contacto" },
   { label: "Noticias", href: "/noticias" },
-  { label: "Contacto", href: "#" },
   { label: "Administración", href: "#" },
 ];
 
 export default function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-line/60 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-[1240px] items-center justify-between gap-6 px-5 py-4 lg:px-8 lg:py-5">
+    <header className="sticky top-0 z-50 h-24 w-full border-b border-line/60 bg-white/95 backdrop-blur lg:h-[108px]">
+      <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-6 px-5 lg:px-8">
         <Link
           href="/"
           className="flex shrink-0 items-center"
@@ -21,10 +21,10 @@ export default function SiteHeader() {
           <Image
             src="/logo.jpg"
             alt="Manos en Acción"
-            width={96}
-            height={96}
+            width={100}
+            height={100}
             priority
-            className="h-16 w-16 rounded-xl object-contain lg:h-20 lg:w-20"
+            className="h-16 w-16 rounded-xl object-contain lg:h-[100px] lg:w-[100px]"
           />
         </Link>
 

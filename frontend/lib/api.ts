@@ -2,6 +2,16 @@ const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000")
   .trim()
   .replace(/\/$/, "");
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`API error: ${status}`);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
 
@@ -16,7 +26,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
 
   if (!response.ok) {
-    throw new Error(`API error: ${response.status}`);
+    throw new ApiError(response.status);
   }
 
   return response.json() as Promise<T>;
