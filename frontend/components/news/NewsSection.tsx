@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { getLatestNews, type PublicNews } from "@/lib/news";
+import { getLatestNews, type PublicNewsListItem } from "@/lib/news";
+import Link from "next/link";
 
 const gradients = [
   "from-[#d7ebe3] via-[#eef6f8] to-[#f6f0e4]",
@@ -17,7 +18,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", {
 });
 
 export default function NewsSection() {
-  const [news, setNews] = useState<PublicNews[]>([]);
+  const [news, setNews] = useState<PublicNewsListItem[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -56,13 +57,13 @@ export default function NewsSection() {
           </h2>
         </div>
 
-        <a
-          href="#"
+        <Link
+          href="/noticias"
           className="inline-flex items-center gap-2 text-sm font-semibold text-foreground transition-colors hover:text-brand-blue"
         >
           Ver todas las noticias
           <ArrowRightIcon className="h-4 w-4" />
-        </a>
+        </Link>
       </div>
 
       {status === "loading" && <SkeletonGrid />}
@@ -88,9 +89,8 @@ export default function NewsSection() {
               <article key={item.id} className="group">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
                   <div
-                    className={`absolute inset-0 bg-gradient-to-br ${
-                      gradients[index % gradients.length]
-                    }`}
+                    className={`absolute inset-0 bg-gradient-to-br ${gradients[index % gradients.length]
+                      }`}
                   />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <SparkIcon className="h-16 w-16 text-brand-blue/15" />
@@ -114,11 +114,10 @@ export default function NewsSection() {
                   {item.title}
                 </h3>
                 <p
-                  className={`mt-2 text-sm leading-relaxed text-muted ${
-                    subtitle ? "" : "line-clamp-2"
-                  }`}
+                  className={`mt-2 text-sm leading-relaxed text-muted ${subtitle ? "" : "line-clamp-2"
+                    }`}
                 >
-                  {subtitle || bodyExcerpt(item.bodyHtml)}
+                  {subtitle || item.excerpt}
                 </p>
               </article>
             );
@@ -149,24 +148,6 @@ function SkeletonGrid() {
 function formatDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : dateFormatter.format(date);
-}
-
-function bodyExcerpt(html: string): string {
-  const text = plainText(html);
-  return text.length > 400 ? text.slice(0, 400) : text;
-}
-
-function plainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function SparkIcon({ className }: { className?: string }) {

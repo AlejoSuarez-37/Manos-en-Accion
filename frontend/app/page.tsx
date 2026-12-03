@@ -1,5 +1,5 @@
 import BannersSection from "@/components/BannersSection";
-import NewsSection from "@/components/NewsSection";
+import NewsSection from "@/components/news/NewsSection";
 import SiteHeader from "@/components/SiteHeader";
 
 export default function Home() {
