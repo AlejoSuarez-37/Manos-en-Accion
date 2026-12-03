@@ -5,7 +5,7 @@ const navLinks = [
   { label: "Ejes de acción", href: "/#ejes-de-accion" },
   { label: "¿Quiénes somos?", href: "/#quienes-somos" },
   { label: "Contacto", href: "/#contacto" },
-  { label: "Noticias", href: "#" },
+  { label: "Noticias", href: "/noticias" },
   { label: "Administración", href: "#" },
 ];
 
@@ -33,13 +33,13 @@ export default function SiteHeader() {
           aria-label="Navegación principal"
         >
           {navLinks.map((link) => (
-            <a
+            <Link
               key={link.label}
               href={link.href}
               className="text-sm font-medium text-foreground/75 transition-colors hover:text-brand-blue"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </nav>
 

@@ -126,7 +126,13 @@ describe('News (e2e)', () => {
 
   it('lista públicamente, filtra por categoría, ordena por fecha y devuelve el detalle', async () => {
     const publicList = await request(server).get('/news').expect(200);
-    expect(publicList.body).toEqual([]);
+    expect(publicList.body).toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 10,
+      totalPages: 0,
+    });
 
     const admin = await signIn(adminEmail, adminPassword);
     await createNews(admin, { ...datos, title: 'Primera', file: png() }).expect(
@@ -142,27 +148,108 @@ describe('News (e2e)', () => {
 
     const listado = await request(server).get('/news').expect(200);
     expect(
-      listado.body.map((noticia: { title: string }) => noticia.title),
+      listado.body.items.map((noticia: { title: string }) => noticia.title),
     ).toEqual(['Segunda', 'Primera']);
 
     const proyectos = await request(server)
       .get('/news?category=Proyectos')
       .expect(200);
-    expect(proyectos.body).toHaveLength(1);
-    expect(proyectos.body[0]).toMatchObject({
+    expect(proyectos.body.items).toHaveLength(1);
+    expect(proyectos.body.items[0]).toMatchObject({
       title: 'Segunda',
       category: 'Proyectos',
     });
-    expect(proyectos.body[0]).not.toHaveProperty('imageKey');
+    expect(proyectos.body.items[0]).not.toHaveProperty('imageKey');
+    expect(proyectos.body.items[0]).not.toHaveProperty('bodyHtml');
+    expect(proyectos.body.items[0]).toHaveProperty('excerpt');
 
     const detalle = await request(server)
-      .get(`/news/${proyectos.body[0].id}`)
+      .get(`/news/${proyectos.body.items[0].id}`)
       .expect(200);
     expect(detalle.body.title).toBe('Segunda');
 
     await request(server).get('/news?category=invalida').expect(400);
     await request(server).get('/news/not-a-uuid').expect(400);
     await request(server).get(`/news/${unknownId}`).expect(404);
+  });
+
+  it('busca por coincidencia parcial en título o subtítulo y combina con categoría', async () => {
+    const admin = await signIn(adminEmail, adminPassword);
+
+    await createNews(admin, {
+      ...datos,
+      title: 'Taller de huerta',
+      subtitle: 'Cultivo urbano',
+      file: png(),
+    }).expect(201);
+    await createNews(admin, {
+      ...datos,
+      title: 'Encuentro de voluntarios',
+      subtitle: 'Huerta comunitaria',
+      category: 'Voluntariado',
+      file: png(),
+    }).expect(201);
+    await createNews(admin, {
+      ...datos,
+      title: 'Feria de libros',
+      category: 'Actividades',
+      file: png(),
+    }).expect(201);
+
+    const porTitulo = await request(server)
+      .get('/news?search=huerta')
+      .expect(200);
+    expect(
+      porTitulo.body.items.map((noticia: { title: string }) => noticia.title),
+    ).toEqual(
+      expect.arrayContaining(['Taller de huerta', 'Encuentro de voluntarios']),
+    );
+
+    const combinado = await request(server)
+      .get('/news?search=huerta&category=Voluntariado')
+      .expect(200);
+    expect(combinado.body.items).toHaveLength(1);
+    expect(combinado.body.items[0].title).toBe('Encuentro de voluntarios');
+
+    const sinResultados = await request(server)
+      .get('/news?search=inexistente')
+      .expect(200);
+    expect(sinResultados.body.items).toEqual([]);
+
+    await request(server)
+      .get(`/news?search=${'a'.repeat(101)}`)
+      .expect(400);
+  });
+
+  it('pagina los resultados, expone el total y valida los límites', async () => {
+    const admin = await signIn(adminEmail, adminPassword);
+    for (let i = 1; i <= 12; i += 1) {
+      await createNews(admin, {
+        ...datos,
+        title: `Noticia ${i}`,
+        file: png(),
+      }).expect(201);
+    }
+
+    const primera = await request(server)
+      .get('/news?page=1&limit=10')
+      .expect(200);
+    expect(primera.body).toMatchObject({
+      total: 12,
+      page: 1,
+      limit: 10,
+      totalPages: 2,
+    });
+    expect(primera.body.items).toHaveLength(10);
+
+    const segunda = await request(server)
+      .get('/news?page=2&limit=10')
+      .expect(200);
+    expect(segunda.body.items).toHaveLength(2);
+
+    await request(server).get('/news?page=0').expect(400);
+    await request(server).get('/news?limit=0').expect(400);
+    await request(server).get('/news?limit=21').expect(400);
   });
 
   it('exige sesión para escrituras y valida datos, imagen y errores del proveedor', async () => {
@@ -224,7 +311,7 @@ describe('News (e2e)', () => {
     esperarFechaAutomatica(preview.body.publishedAt, antes, despues);
     expect(uploadMock).not.toHaveBeenCalled();
     const listado = await request(server).get('/news').expect(200);
-    expect(listado.body).toEqual([]);
+    expect(listado.body.items).toEqual([]);
   });
 
   it('crea noticias sanitizadas con el autor de la sesión y sin exponer la clave de imagen', async () => {
@@ -310,7 +397,7 @@ describe('News (e2e)', () => {
     await admin.get(`/news/${id}`).expect(404);
     await admin.delete(`/news/${id}`).expect(404);
     const listado = await request(server).get('/news').expect(200);
-    expect(listado.body).toEqual([]);
+    expect(listado.body.items).toEqual([]);
   });
 
   it('responde 502 y conserva la fila si falla el borrado en Cloudinary', async () => {

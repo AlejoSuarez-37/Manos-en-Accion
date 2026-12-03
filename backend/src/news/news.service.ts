@@ -4,18 +4,29 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import type { CreateNewsDto, UpdateNewsDto } from '../schemas/news.schemas.js';
+import { ILike, Repository } from 'typeorm';
+import type {
+  CreateNewsDto,
+  ListNewsQueryDto,
+  UpdateNewsDto
+} from '../schemas/news.schemas.js';
 import { NEWS_IMAGE_RULE } from '../storage/image-rules.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { User } from '../users/entities/user.entity.js';
 import {
   News,
   type NewsCategory,
+  type PaginatedNews,
   type PublicNews,
 } from './entities/news.entity.js';
-import { hasNewsBodyContent, sanitizeNewsBody } from './news-body.js';
-import { toPublicNews } from './news.mapper.js';
+import {
+  hasNewsBodyContent,
+  sanitizeNewsBody
+} from './news-body.js';
+import {
+  toPublicNews,
+  toPublicNewsListItem
+} from './news.mapper.js';
 
 export interface NewsPreview {
   title: string;
@@ -31,7 +42,7 @@ export class NewsService {
     @InjectRepository(News)
     private readonly news: Repository<News>,
     private readonly storage: StorageService,
-  ) {}
+  ) { }
 
   preview(input: CreateNewsDto): NewsPreview {
     return {
@@ -43,14 +54,36 @@ export class NewsService {
     };
   }
 
-  async findAll(category?: NewsCategory): Promise<PublicNews[]> {
-    const items = await this.news.find({
-      ...(category ? { where: { category } } : {}),
+  async findAll(query: ListNewsQueryDto = {}): Promise<PaginatedNews> {
+    const { category, search, page = 1, limit = 10 } = query;
+    const term = search?.trim();
+    const pattern = term ? `%${this.escapeLike(term)}%` : undefined;
+
+    const scope = category ? { category } : {};
+    const where = pattern
+      ? [
+        { ...scope, title: ILike(pattern) },
+        { ...scope, subtitle: ILike(pattern) },
+      ]
+      : category
+        ? scope
+        : undefined;
+
+    const [items, total] = await this.news.findAndCount({
+      ...(where ? { where } : {}),
       relations: { author: true },
-      order: { publishedAt: 'DESC' },
+      order: { publishedAt: 'DESC', id: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
 
-    return items.map((item) => toPublicNews(item, this.storage));
+    return {
+      items: items.map((item) => toPublicNewsListItem(item, this.storage)),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findOne(id: string): Promise<PublicNews> {
@@ -153,6 +186,10 @@ export class NewsService {
       );
     }
     return bodyHtml;
+  }
+
+  private escapeLike(value: string): string {
+    return value.replace(/[\\%_]/g, (char) => `\\${char}`);
   }
 
   private async findOneEntity(id: string): Promise<News> {
