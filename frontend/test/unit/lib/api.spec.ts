@@ -25,6 +25,18 @@ describe("api", () => {
     expect(new Headers(init.headers).has("Content-Type")).toBe(false);
   });
 
+  it("devuelve undefined cuando la respuesta no tiene contenido", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+    } as Response);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      api<void>("/auth/logout", { method: "POST" }),
+    ).resolves.toBeUndefined();
+  });
+
   it("agrega Content-Type JSON cuando hay body", async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);

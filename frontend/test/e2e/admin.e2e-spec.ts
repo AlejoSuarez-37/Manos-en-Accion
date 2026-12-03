@@ -1,0 +1,99 @@
+import { expect, test } from "@playwright/test";
+import { mockApi, mockAuthApi } from "../fixtures/api";
+
+test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
+  await mockApi(page);
+  await mockAuthApi(page);
+  await page.goto("/");
+
+  await page.getByRole("link", { name: "Administración" }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Administración" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Navegación principal" }),
+  ).toHaveCount(0);
+
+  const loginForm = page
+    .locator("form")
+    .filter({ has: page.locator("#login-email") });
+  await page.locator("#login-email").fill("admin@example.com");
+  await page.locator("#login-password").fill("secreto");
+  await loginForm.getByRole("button", { name: "Ingresar" }).click();
+
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(
+    page.getByRole("link", { name: /Volver a la página/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Banners" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await expect(
+    page.getByRole("navigation", { name: "Navegación principal" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("link", { name: /Volver a la página/ }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { name: "Talleres que abren caminos." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Navegación principal" }),
+  ).toBeVisible();
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+});
+
+test("permite cerrar sesión desde el panel", async ({ page }) => {
+  await mockApi(page);
+  await mockAuthApi(page);
+  await page.goto("/login");
+
+  const loginForm = page
+    .locator("form")
+    .filter({ has: page.locator("#login-email") });
+  await page.locator("#login-email").fill("admin@example.com");
+  await page.locator("#login-password").fill("secreto");
+  await loginForm.getByRole("button", { name: "Ingresar" }).click();
+
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Administración" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Navegación principal" }),
+  ).toHaveCount(0);
+});
+
+test("redirige al login cuando se intenta entrar sin sesión", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await mockAuthApi(page);
+
+  await page.goto("/admin");
+
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("muestra un error con credenciales inválidas", async ({ page }) => {
+  await mockAuthApi(page, { loginStatus: 401 });
+  await page.goto("/login");
+
+  const loginForm = page
+    .locator("form")
+    .filter({ has: page.locator("#login-email") });
+  await page.locator("#login-email").fill("admin@example.com");
+  await page.locator("#login-password").fill("incorrecta");
+  await loginForm.getByRole("button", { name: "Ingresar" }).click();
+
+  await expect(loginForm.getByRole("alert")).toContainText(
+    "Correo o contraseña incorrectos.",
+  );
+  await expect(page).toHaveURL(/\/login$/);
+});

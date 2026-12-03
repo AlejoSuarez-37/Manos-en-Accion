@@ -12,6 +12,19 @@ export type MockApiOptions = {
   focusAreaStatus?: number;
 };
 
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: "editor" | "admin";
+};
+
+export type MockAuthOptions = {
+  authenticated?: boolean;
+  loginStatus?: number;
+  user?: AuthUser;
+};
+
 const corsHeaders = {
   "access-control-allow-origin": "http://localhost:3000",
   "access-control-allow-credentials": "true",
@@ -42,6 +55,13 @@ const teamMember = {
   role: "Coordinadora",
   bio: "Coordina los talleres de la organización.",
   imageUrl: "/logo.jpg",
+};
+
+const authUser: AuthUser = {
+  id: "user-1",
+  email: "admin@example.com",
+  name: "Admin",
+  role: "admin",
 };
 
 export const focusAreaDetail = {
@@ -85,6 +105,55 @@ async function fulfillJson(route: Route, body: unknown, status = 200) {
     },
     body: JSON.stringify(body),
   });
+}
+
+export async function mockAuthApi(
+  page: Page,
+  options: MockAuthOptions = {},
+) {
+  let authenticated = options.authenticated ?? false;
+  const user = options.user ?? authUser;
+
+  await page.route("**/auth/login", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    if (options.loginStatus && options.loginStatus >= 400) {
+      await fulfillJson(
+        route,
+        { message: "Credenciales inválidas" },
+        options.loginStatus,
+      );
+      return;
+    }
+
+    authenticated = true;
+    await fulfillJson(route, user);
+  });
+
+  await page.route("**/auth/logout", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    authenticated = false;
+    await route.fulfill({ status: 204, headers: corsHeaders });
+  });
+
+  await page.route("**/auth/me", (route) => {
+    if (!authenticated) {
+      return fulfillJson(route, { message: "No autenticado" }, 401);
+    }
+
+    return fulfillJson(route, user);
+  });
+
+  return {
+    isAuthenticated: () => authenticated,
+  };
 }
 
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
