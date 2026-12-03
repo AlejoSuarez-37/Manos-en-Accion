@@ -19,6 +19,7 @@ const archivo = () =>
 const area = (overrides: Partial<FocusArea> = {}): FocusArea =>
   ({
     id: '11111111-1111-1111-1111-111111111111',
+    position: 1,
     name: 'Proyectos Productivos',
     description: 'Emprendimientos comunitarios',
     imageKey: 'focus-areas/eje-anterior.png',
@@ -48,6 +49,13 @@ describe('FocusAreasService', () => {
     findOneBy: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     count: ReturnType<typeof vi.fn>;
+    createQueryBuilder: ReturnType<typeof vi.fn>;
+  };
+  let updateBuilder: {
+    update: ReturnType<typeof vi.fn>;
+    set: ReturnType<typeof vi.fn>;
+    where: ReturnType<typeof vi.fn>;
+    execute: ReturnType<typeof vi.fn>;
   };
   let workshops: {
     find: ReturnType<typeof vi.fn>;
@@ -62,6 +70,12 @@ describe('FocusAreasService', () => {
   let service: FocusAreasService;
 
   beforeEach(() => {
+    updateBuilder = {
+      update: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      execute: vi.fn().mockResolvedValue({ affected: 1, raw: [] }),
+    };
     focusAreas = {
       create: vi.fn((input) => input),
       save: vi.fn(async (input) => input),
@@ -69,6 +83,7 @@ describe('FocusAreasService', () => {
       findOneBy: vi.fn().mockResolvedValue(null),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
       count: vi.fn().mockResolvedValue(0),
+      createQueryBuilder: vi.fn(() => updateBuilder),
     };
     workshops = {
       find: vi.fn().mockResolvedValue([]),
@@ -105,6 +120,14 @@ describe('FocusAreasService', () => {
       'workshops/taller.png',
     );
     expect(resultado[0]).not.toHaveProperty('imageKey');
+    expect(focusAreas.find).toHaveBeenCalledWith({
+      order: { position: 'ASC', name: 'ASC' },
+    });
+    expect(workshops.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        order: { position: 'ASC', createdAt: 'ASC' },
+      }),
+    );
   });
 
   it('sube la imagen al crear y guarda solo la clave', async () => {
@@ -118,6 +141,23 @@ describe('FocusAreasService', () => {
     );
     expect(resultado.description).toBeNull();
     expect(resultado.workshops).toEqual([]);
+  });
+
+  it('asigna la última posición más uno al crear un eje', async () => {
+    focusAreas.find.mockResolvedValue([area({ position: 3 })]);
+
+    await service.create(
+      { name: 'Voluntariados', description: undefined },
+      archivo(),
+    );
+
+    expect(focusAreas.find).toHaveBeenCalledWith({
+      order: { position: 'DESC' },
+      take: 1,
+    });
+    expect(focusAreas.save).toHaveBeenCalledWith(
+      expect.objectContaining({ position: 4 }),
+    );
   });
 
   it('limpia la imagen si falla el guardado al crear', async () => {
@@ -148,6 +188,20 @@ describe('FocusAreasService', () => {
     expect(resultado.imageUrl).toContain('focus-areas/nuevo.png');
   });
 
+  it('actualiza la posición del eje', async () => {
+    focusAreas.findOneBy.mockResolvedValue(area());
+
+    const resultado = await service.update(
+      '11111111-1111-1111-1111-111111111111',
+      { position: 5 },
+    );
+
+    expect(focusAreas.save).toHaveBeenCalledWith(
+      expect.objectContaining({ position: 5 }),
+    );
+    expect(resultado.position).toBe(5);
+  });
+
   it('rechaza con 409 si el eje tiene talleres y no purga la imagen', async () => {
     focusAreas.findOneBy.mockResolvedValue(area());
     workshops.count.mockResolvedValue(2);
@@ -170,6 +224,26 @@ describe('FocusAreasService', () => {
     expect(focusAreas.delete).toHaveBeenCalledWith({
       id: '11111111-1111-1111-1111-111111111111',
     });
+  });
+
+  it('decrementa en 1 las posiciones posteriores al eje eliminado', async () => {
+    focusAreas.findOneBy.mockResolvedValue(area({ position: 2 }));
+
+    await service.remove('11111111-1111-1111-1111-111111111111');
+
+    expect(focusAreas.createQueryBuilder).toHaveBeenCalledTimes(1);
+    expect(updateBuilder.update).toHaveBeenCalledWith(FocusArea);
+    const values = updateBuilder.set.mock.calls[0][0] as {
+      position: () => string;
+    };
+    expect(values.position()).toBe('position - 1');
+    expect(updateBuilder.where).toHaveBeenCalledWith(
+      'position > :deletedPosition',
+      { deletedPosition: 2 },
+    );
+    expect(updateBuilder.execute.mock.invocationCallOrder[0]).toBeGreaterThan(
+      focusAreas.delete.mock.invocationCallOrder[0],
+    );
   });
 
   it('avisa cuando el eje no existe', async () => {

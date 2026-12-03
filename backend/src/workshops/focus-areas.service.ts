@@ -30,10 +30,12 @@ export class FocusAreasService {
 
   async findAll(): Promise<PublicFocusArea[]> {
     const [areas, workshops] = await Promise.all([
-      this.focusAreas.find({ order: { name: 'ASC' } }),
+      this.focusAreas.find({
+        order: { position: 'ASC', name: 'ASC' },
+      }),
       this.workshops.find({
         relations: { focusArea: true },
-        order: { createdAt: 'DESC' },
+        order: { position: 'ASC', createdAt: 'ASC' },
       }),
     ]);
 
@@ -52,7 +54,7 @@ export class FocusAreasService {
     const workshops = await this.workshops.find({
       where: { focusArea: { id } },
       relations: { focusArea: true },
-      order: { createdAt: 'DESC' },
+      order: { position: 'ASC', createdAt: 'ASC' },
     });
 
     return this.toPublic(
@@ -65,8 +67,14 @@ export class FocusAreasService {
     input: CreateFocusAreaDto,
     file?: Express.Multer.File,
   ): Promise<PublicFocusArea> {
+    const last = await this.focusAreas.find({
+      order: { position: 'DESC' },
+      take: 1,
+    });
+    const position = (last[0]?.position ?? 0) + 1;
     const image = await this.storage.uploadImage(file, FOCUS_AREA_IMAGE_RULE);
     const area = this.focusAreas.create({
+      position,
       name: input.name,
       description: input.description ?? null,
       imageKey: image.key,
@@ -102,6 +110,9 @@ export class FocusAreasService {
       if (input.description !== undefined) {
         area.description = input.description || null;
       }
+      if (input.position !== undefined) {
+        area.position = input.position;
+      }
       if (image) {
         area.imageKey = image.key;
       }
@@ -110,6 +121,7 @@ export class FocusAreasService {
       const workshops = await this.workshops.find({
         where: { focusArea: { id } },
         relations: { focusArea: true },
+        order: { position: 'ASC', createdAt: 'ASC' },
       });
       return this.toPublic(
         saved,
@@ -141,6 +153,17 @@ export class FocusAreasService {
     if (result.affected === 0) {
       throw new NotFoundException(`Eje de acción ${id} no encontrado`);
     }
+
+    await this.shiftPositionsAfter(area.position);
+  }
+
+  private async shiftPositionsAfter(deletedPosition: number): Promise<void> {
+    await this.focusAreas
+      .createQueryBuilder()
+      .update(FocusArea)
+      .set({ position: () => 'position - 1' })
+      .where('position > :deletedPosition', { deletedPosition })
+      .execute();
   }
 
   private async findOneEntity(id: string): Promise<FocusArea> {
@@ -157,6 +180,7 @@ export class FocusAreasService {
   ): PublicFocusArea {
     return {
       id: area.id,
+      position: area.position,
       name: area.name,
       description: area.description ?? null,
       imageUrl: this.storage.getUrl(area.imageKey, FOCUS_AREA_IMAGE_RULE),

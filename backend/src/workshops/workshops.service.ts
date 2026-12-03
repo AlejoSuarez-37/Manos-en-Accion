@@ -30,7 +30,7 @@ export class WorkshopsService {
     const workshops = await this.workshops.find({
       ...(focusAreaId ? { where: { focusArea: { id: focusAreaId } } } : {}),
       relations: { focusArea: true },
-      order: { createdAt: 'DESC' },
+      order: { position: 'ASC', createdAt: 'ASC' },
     });
 
     return workshops.map((workshop) =>
@@ -48,6 +48,12 @@ export class WorkshopsService {
     pdfFile?: Express.Multer.File,
   ): Promise<PublicWorkshop> {
     const area = await this.findFocusArea(input.focusAreaId);
+    const last = await this.workshops.find({
+      where: { focusArea: { id: area.id } },
+      order: { position: 'DESC' },
+      take: 1,
+    });
+    const position = (last[0]?.position ?? 0) + 1;
     const image = await this.storage.uploadImage(
       imageFile,
       WORKSHOP_IMAGE_RULE,
@@ -64,6 +70,7 @@ export class WorkshopsService {
     }
 
     const workshop = this.workshops.create({
+      position,
       title: input.title,
       description: input.description,
       focusArea: area,
@@ -133,6 +140,9 @@ export class WorkshopsService {
       if (input.description !== undefined) {
         workshop.description = input.description;
       }
+      if (input.position !== undefined) {
+        workshop.position = input.position;
+      }
 
       const saved = await this.workshops.save(workshop);
       return toPublicWorkshop(saved, this.storage);
@@ -159,6 +169,21 @@ export class WorkshopsService {
     if (result.affected === 0) {
       throw new NotFoundException(`Taller ${id} no encontrado`);
     }
+
+    await this.shiftPositionsAfter(workshop.position, workshop.focusArea.id);
+  }
+
+  private async shiftPositionsAfter(
+    deletedPosition: number,
+    focusAreaId: string,
+  ): Promise<void> {
+    await this.workshops
+      .createQueryBuilder()
+      .update(Workshop)
+      .set({ position: () => 'position - 1' })
+      .where('position > :deletedPosition', { deletedPosition })
+      .andWhere('focus_area_id = :focusAreaId', { focusAreaId })
+      .execute();
   }
 
   async removePdf(id: string): Promise<void> {

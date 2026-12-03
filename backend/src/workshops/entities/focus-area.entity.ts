@@ -12,6 +12,9 @@ export class FocusArea {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ type: 'int' })
+  position: number;
+
   @Column({ length: 120 })
   name: string;
 
@@ -30,6 +33,7 @@ export class FocusArea {
 
 export interface PublicFocusArea {
   id: string;
+  position: number;
   name: string;
   description: string | null;
   imageUrl: string;
