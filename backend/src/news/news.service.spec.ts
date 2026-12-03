@@ -10,7 +10,7 @@ import type { StorageService } from '../storage/storage.service.js';
 import type { User } from '../users/entities/user.entity.js';
 import { News } from './entities/news.entity.js';
 import { hasNewsBodyContent, sanitizeNewsBody } from './news-body.js';
-import { toPublicNews } from './news.mapper.js';
+import { toPublicNews, toPublicNewsListItem } from './news.mapper.js';
 import { NewsService } from './news.service.js';
 
 const idNoticia = '11111111-1111-1111-1111-111111111111';
@@ -51,7 +51,7 @@ describe('NewsService', () => {
   let newsRepo: {
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
-    find: ReturnType<typeof vi.fn>;
+    findAndCount: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
@@ -67,7 +67,7 @@ describe('NewsService', () => {
     newsRepo = {
       create: vi.fn((input) => input),
       save: vi.fn(async (input) => input),
-      find: vi.fn().mockResolvedValue([]),
+      findAndCount: vi.fn().mockResolvedValue([[], 0]),
       findOne: vi.fn().mockResolvedValue(null),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -170,67 +170,86 @@ describe('NewsService', () => {
   });
 
   it('lista filtrando por categoría y ordenado por fecha de publicación', async () => {
-    newsRepo.find.mockResolvedValueOnce([
-      noticia({ category: 'Proyectos', imageKey: 'news/proyecto.png' }),
+    newsRepo.findAndCount.mockResolvedValueOnce([
+      [noticia({ category: 'Proyectos', imageKey: 'news/proyecto.png' })],
+      1,
     ]);
 
     const result = await service.findAll({ category: 'Proyectos' });
 
-    expect(newsRepo.find).toHaveBeenCalledWith({
+    expect(newsRepo.findAndCount).toHaveBeenCalledWith({
       where: { category: 'Proyectos' },
       relations: { author: true },
-      order: { publishedAt: 'DESC' },
+      order: { publishedAt: 'DESC', id: 'DESC' },
+      skip: 0,
+      take: 10,
     });
-    expect(result[0]).toMatchObject({
+    expect(result.items[0]).toMatchObject({
       category: 'Proyectos',
       imageUrl: 'https://cdn/news/proyecto.png',
     });
+    expect(result.items[0]).not.toHaveProperty('bodyHtml');
+    expect(result.items[0]).toHaveProperty('excerpt');
   });
 
-  it('lista sin filtro cuando no se indica categoría ni búsqueda', async () => {
-    await service.findAll();
+  it('lista sin filtro con paginación por defecto', async () => {
+    const result = await service.findAll();
 
-    expect(newsRepo.find).toHaveBeenCalledWith({
+    expect(newsRepo.findAndCount).toHaveBeenCalledWith({
       relations: { author: true },
-      order: { publishedAt: 'DESC' },
+      order: { publishedAt: 'DESC', id: 'DESC' },
+      skip: 0,
+      take: 10,
+    });
+    expect(result).toEqual({
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 10,
+      totalPages: 0,
     });
   });
 
   it('busca por título o subtítulo con coincidencia parcial', async () => {
-    newsRepo.find.mockResolvedValueOnce([
-      noticia({ title: 'Taller de huerta' }),
+    newsRepo.findAndCount.mockResolvedValueOnce([
+      [noticia({ title: 'Taller de huerta' })],
+      1,
     ]);
 
     const result = await service.findAll({ search: 'huerta' });
 
-    expect(newsRepo.find).toHaveBeenCalledWith({
+    expect(newsRepo.findAndCount).toHaveBeenCalledWith({
       where: [
         { title: ILike('%huerta%') },
         { subtitle: ILike('%huerta%') },
       ],
       relations: { author: true },
-      order: { publishedAt: 'DESC' },
+      order: { publishedAt: 'DESC', id: 'DESC' },
+      skip: 0,
+      take: 10,
     });
-    expect(result[0].title).toBe('Taller de huerta');
+    expect(result.items[0].title).toBe('Taller de huerta');
   });
 
   it('combina búsqueda y categoría en todas las condiciones', async () => {
     await service.findAll({ search: 'huerta', category: 'Proyectos' });
 
-    expect(newsRepo.find).toHaveBeenCalledWith({
+    expect(newsRepo.findAndCount).toHaveBeenCalledWith({
       where: [
         { category: 'Proyectos', title: ILike('%huerta%') },
         { category: 'Proyectos', subtitle: ILike('%huerta%') },
       ],
       relations: { author: true },
-      order: { publishedAt: 'DESC' },
+      order: { publishedAt: 'DESC', id: 'DESC' },
+      skip: 0,
+      take: 10,
     });
   });
 
   it('escapa los comodines del término de búsqueda', async () => {
     await service.findAll({ search: '50%_off' });
 
-    expect(newsRepo.find).toHaveBeenCalledWith(
+    expect(newsRepo.findAndCount).toHaveBeenCalledWith(
       expect.objectContaining({
         where: [
           { title: ILike('%50\\%\\_off%') },
@@ -238,6 +257,22 @@ describe('NewsService', () => {
         ],
       }),
     );
+  });
+
+  it('calcula skip, take y totalPages según page y limit', async () => {
+    newsRepo.findAndCount.mockResolvedValueOnce([[noticia()], 25]);
+
+    const result = await service.findAll({ page: 3, limit: 10 });
+
+    expect(newsRepo.findAndCount).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 20, take: 10 }),
+    );
+    expect(result).toMatchObject({
+      total: 25,
+      page: 3,
+      limit: 10,
+      totalPages: 3,
+    });
   });
 
   it('lanza 404 al buscar una noticia inexistente', async () => {
@@ -380,6 +415,16 @@ describe('esquemas de noticias', () => {
       listNewsQuerySchema.safeParse({ category: 'invalida' }).success,
     ).toBe(false);
   });
+
+  it('convierte page y limit a números y rechaza valores fuera de rango', () => {
+    expect(listNewsQuerySchema.parse({ page: '2', limit: '20' })).toEqual({
+      page: 2,
+      limit: 20,
+    });
+    expect(listNewsQuerySchema.safeParse({ page: '0' }).success).toBe(false);
+    expect(listNewsQuerySchema.safeParse({ limit: '21' }).success).toBe(false);
+    expect(listNewsQuerySchema.safeParse({ limit: 'abc' }).success).toBe(false);
+  });
 });
 
 describe('sanitización del cuerpo de noticias', () => {
@@ -462,5 +507,17 @@ describe('mapper de noticias', () => {
     } as unknown as StorageService;
 
     expect(toPublicNews(buildNews(), storage).authorId).toBeNull();
+  });
+
+  it('expone un excerpt sin el cuerpo HTML en el listado', () => {
+    const storage = {
+      getUrl: () => 'https://cdn.test/news/portada.png',
+    } as unknown as StorageService;
+
+    const result = toPublicNewsListItem(buildNews({ id: 'autor-1' }), storage);
+
+    expect(result.excerpt).toBe('Cuerpo');
+    expect(result).not.toHaveProperty('bodyHtml');
+    expect(result.imageUrl).toBe('https://cdn.test/news/portada.png');
   });
 });
