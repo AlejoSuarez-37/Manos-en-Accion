@@ -3,12 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import { logout } from "@/lib/auth";
 
-const router = vi.hoisted(() => ({ replace: vi.fn() }));
 const auth = vi.hoisted(() => ({ logout: vi.fn() }));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-}));
+const locationReplace = vi.fn();
 
 vi.mock("@/lib/auth", () => auth);
 
@@ -16,12 +12,13 @@ const mockedLogout = vi.mocked(logout);
 
 describe("AdminSidebar", () => {
   beforeEach(() => {
-    router.replace.mockReset();
+    locationReplace.mockReset();
+    vi.stubGlobal("location", { replace: locationReplace });
     mockedLogout.mockReset();
   });
 
-  it("vuelve a la página pública y deja Banners sin funcionalidad", () => {
-    render(<AdminSidebar />);
+  it("vuelve a la página pública, enlaza a Banners y deja el resto inerte", () => {
+    render(<AdminSidebar role="admin" />);
 
     expect(
       screen.getByLabelText("Navegación de administración"),
@@ -30,14 +27,37 @@ describe("AdminSidebar", () => {
       screen.getByRole("link", { name: /Volver a la página/ }),
     ).toHaveAttribute("href", "/");
     expect(
-      screen.getByRole("button", { name: "Banners" }),
+      screen.getByRole("link", { name: "Banners" }),
+    ).toHaveAttribute("href", "/admin/banners");
+
+    for (const name of ["Noticias", "Ejes de Acción", "Miembros del Equipo"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    }
+  });
+
+  it("muestra Configuración para un administrador", () => {
+    render(<AdminSidebar role="admin" />);
+
+    expect(
+      screen.getByRole("button", { name: "Configuración" }),
     ).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("no muestra Configuración para un editor", () => {
+    render(<AdminSidebar role="editor" />);
+
+    expect(
+      screen.queryByRole("button", { name: "Configuración" }),
+    ).not.toBeInTheDocument();
   });
 
   it("cierra sesión y redirige al login", async () => {
     mockedLogout.mockResolvedValue(undefined);
 
-    render(<AdminSidebar />);
+    render(<AdminSidebar role="admin" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
@@ -45,21 +65,21 @@ describe("AdminSidebar", () => {
       expect(mockedLogout).toHaveBeenCalledTimes(1);
     });
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith("/login");
+      expect(locationReplace).toHaveBeenCalledWith("/login");
     });
   });
 
   it("muestra un error si falla el cierre de sesión", async () => {
     mockedLogout.mockRejectedValue(new Error("falló"));
 
-    render(<AdminSidebar />);
+    render(<AdminSidebar role="admin" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No pudimos cerrar sesión. Intentá de nuevo.",
     );
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(locationReplace).not.toHaveBeenCalled();
     expect(
       screen.getByRole("button", { name: "Cerrar sesión" }),
     ).toBeEnabled();

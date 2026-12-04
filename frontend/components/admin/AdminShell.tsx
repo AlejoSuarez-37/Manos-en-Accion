@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, type AuthUser } from "@/lib/auth";
 import AdminSidebar from "./AdminSidebar";
 
 type Status = "loading" | "ready" | "error";
@@ -11,14 +11,16 @@ type Status = "loading" | "ready" | "error";
 export default function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>("loading");
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     getCurrentUser()
-      .then(() => {
+      .then((currentUser) => {
         if (active) {
+          setUser(currentUser);
           setStatus("ready");
         }
       })
@@ -68,7 +70,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full">
-      <AdminSidebar />
+      {user ? <AdminSidebar role={user.role} /> : null}
       <main className="min-w-0 flex-1 bg-background">{children}</main>
     </div>
   );

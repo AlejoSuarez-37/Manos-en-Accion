@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { logout } from "@/lib/auth";
+import { logout, type AuthRole } from "@/lib/auth";
 
 const itemClassName =
   "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors";
 
-export default function AdminSidebar() {
-  const router = useRouter();
+export default function AdminSidebar({ role }: { role: AuthRole }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState("");
 
@@ -21,7 +19,7 @@ export default function AdminSidebar() {
 
     try {
       await logout();
-      router.replace("/login");
+      window.location.replace("/login");
     } catch {
       setError("No pudimos cerrar sesión. Intentá de nuevo.");
       setIsLoggingOut(false);
@@ -49,14 +47,48 @@ export default function AdminSidebar() {
           Volver a la página
         </Link>
 
+        <Link href="/admin/banners" className={`${itemClassName} hover:bg-white/10`}>
+          <ImageIcon className="h-4 w-4" />
+          Banners
+        </Link>
+
         <button
           type="button"
           aria-disabled="true"
           className={`${itemClassName} cursor-not-allowed text-white/60`}
         >
-          <ImageIcon className="h-4 w-4" />
-          Banners
+          <NewsIcon className="h-4 w-4" />
+          Noticias
         </button>
+
+        <button
+          type="button"
+          aria-disabled="true"
+          className={`${itemClassName} cursor-not-allowed text-white/60`}
+        >
+          <FocusAreaIcon className="h-4 w-4" />
+          Ejes de Acción
+        </button>
+
+        <button
+          type="button"
+          aria-disabled="true"
+          className={`${itemClassName} cursor-not-allowed text-white/60`}
+        >
+          <TeamIcon className="h-4 w-4" />
+          Miembros del Equipo
+        </button>
+
+        {role === "admin" ? (
+          <button
+            type="button"
+            aria-disabled="true"
+            className={`${itemClassName} cursor-not-allowed text-white/60`}
+          >
+            <GearIcon className="h-4 w-4" />
+            Configuración
+          </button>
+        ) : null}
 
         <button
           type="button"
@@ -114,6 +146,81 @@ function ImageIcon({ className }: { className?: string }) {
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <circle cx="9" cy="10" r="2" />
       <path d="m21 15-5-5L5 20" />
+    </svg>
+  );
+}
+
+function NewsIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M4 5h13a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2V5Z" />
+      <path d="M19 9h1a2 2 0 0 1 2 2v8H7" />
+      <path d="M8 9h5M8 13h5M8 17h3" />
+    </svg>
+  );
+}
+
+function FocusAreaIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="8" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  );
+}
+
+function TeamIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function GearIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </svg>
   );
 }

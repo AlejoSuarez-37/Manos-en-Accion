@@ -23,12 +23,20 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
   await page.locator("#login-password").fill("secreto");
   await loginForm.getByRole("button", { name: "Ingresar" }).click();
 
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/banners$/);
   await expect(
     page.getByRole("link", { name: /Volver a la página/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Banners" }),
+    page.getByRole("link", { name: "Banners" }),
+  ).toHaveAttribute("href", "/admin/banners");
+  for (const name of ["Noticias", "Ejes de Acción", "Miembros del Equipo"]) {
+    await expect(
+      page.getByRole("button", { name }),
+    ).toHaveAttribute("aria-disabled", "true");
+  }
+  await expect(
+    page.getByRole("button", { name: "Configuración" }),
   ).toHaveAttribute("aria-disabled", "true");
   await expect(
     page.getByRole("navigation", { name: "Navegación principal" }),
@@ -46,6 +54,30 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
   await expect(page.getByRole("contentinfo")).toBeVisible();
 });
 
+test("no muestra Configuración cuando la sesión es de editor", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await mockAuthApi(page, {
+    authenticated: true,
+    user: {
+      id: "editor-1",
+      email: "editor@example.com",
+      name: "Editor",
+      role: "editor",
+    },
+  });
+  await page.goto("/admin");
+
+  await expect(page).toHaveURL(/\/admin\/banners$/);
+  await expect(
+    page.getByRole("link", { name: "Banners" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Configuración" }),
+  ).toHaveCount(0);
+});
+
 test("permite cerrar sesión desde el panel", async ({ page }) => {
   await mockApi(page);
   await mockAuthApi(page);
@@ -58,7 +90,7 @@ test("permite cerrar sesión desde el panel", async ({ page }) => {
   await page.locator("#login-password").fill("secreto");
   await loginForm.getByRole("button", { name: "Ingresar" }).click();
 
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/banners$/);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
 
   await expect(page).toHaveURL(/\/login$/);
@@ -67,6 +99,42 @@ test("permite cerrar sesión desde el panel", async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Navegación principal" }),
+  ).toHaveCount(0);
+});
+
+test("vuelve a mostrar Cerrar sesión al iniciar sesión después de salir", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await mockAuthApi(page);
+  await page.goto("/login");
+
+  const loginForm = page
+    .locator("form")
+    .filter({ has: page.locator("#login-email") });
+
+  await page.locator("#login-email").fill("admin@example.com");
+  await page.locator("#login-password").fill("secreto");
+  await loginForm.getByRole("button", { name: "Ingresar" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/banners$/);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.waitForURL(/\/login$/);
+  await page.waitForLoadState("load");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Administración" }),
+  ).toBeVisible();
+
+  await page.locator("#login-email").fill("admin@example.com");
+  await page.locator("#login-password").fill("secreto");
+  await loginForm.getByRole("button", { name: "Ingresar" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/banners$/);
+  await expect(
+    page.getByRole("button", { name: "Cerrar sesión" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Cerrando sesión..." }),
   ).toHaveCount(0);
 });
 

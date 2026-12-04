@@ -28,13 +28,19 @@ export type MockAuthOptions = {
 const corsHeaders = {
   "access-control-allow-origin": "http://localhost:3000",
   "access-control-allow-credentials": "true",
-  "access-control-allow-methods": "GET,POST,OPTIONS",
+  "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
   "access-control-allow-headers": "content-type",
 };
 
-const banner = {
+type MockBanner = {
+  id: string;
+  position: number;
+  imageUrl: string;
+};
+
+const banner: MockBanner = {
   id: "banner-1",
-  position: 0,
+  position: 1,
   imageUrl: "/logo.jpg",
 };
 
@@ -107,6 +113,97 @@ async function fulfillJson(route: Route, body: unknown, status = 200) {
   });
 }
 
+function readPosition(route: Route): number | null {
+  const body = route.request().postDataBuffer()?.toString("utf8") ?? "";
+  const match = body.match(/name="position"\r\n\r\n(\d+)/);
+
+  return match ? Number(match[1]) : null;
+}
+
+function sortedBanners(banners: MockBanner[]): MockBanner[] {
+  return [...banners].sort(
+    (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+  );
+}
+
+async function mockBannersApi(page: Page) {
+  const banners: MockBanner[] = [{ ...banner }];
+  let sequence = banners.length;
+
+  await page.route(
+    (url) => url.pathname === "/banners",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        sequence += 1;
+        const created: MockBanner = {
+          id: `banner-${sequence}`,
+          position: Math.max(...banners.map((item) => item.position), 0) + 1,
+          imageUrl: "/logo.jpg",
+        };
+        banners.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, sortedBanners(banners));
+    },
+  );
+
+  await page.route(
+    (url) => /^\/banners\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = route.request().url().split("/").pop() ?? "";
+      const current = banners.find((item) => item.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const position = readPosition(route);
+
+        if (position === null) {
+          await fulfillJson(route, { message: "Posición inválida" }, 400);
+          return;
+        }
+
+        current.position = position;
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        const index = banners.indexOf(current);
+        banners.splice(index, 1);
+        banners.forEach((item) => {
+          if (item.position > current.position) item.position -= 1;
+        });
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { banners };
+}
+
 export async function mockAuthApi(
   page: Page,
   options: MockAuthOptions = {},
@@ -158,8 +255,8 @@ export async function mockAuthApi(
 
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const contactRequests: ContactRequest[] = [];
+  const banners = await mockBannersApi(page);
 
-  await page.route("**/banners", (route) => fulfillJson(route, [banner]));
   await page.route("**/news", (route) => fulfillJson(route, [newsItem]));
   await page.route("**/team-members", (route) => fulfillJson(route, [teamMember]));
 
@@ -195,5 +292,5 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     });
   });
 
-  return { contactRequests };
+  return { contactRequests, banners: banners.banners };
 }

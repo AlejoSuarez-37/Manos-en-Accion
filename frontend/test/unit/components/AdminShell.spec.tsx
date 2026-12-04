@@ -56,8 +56,34 @@ describe("AdminShell", () => {
       await screen.findByRole("link", { name: /Volver a la página/ }),
     ).toHaveAttribute("href", "/");
     expect(
-      screen.getByRole("button", { name: "Banners" }),
+      screen.getByRole("link", { name: "Banners" }),
+    ).toHaveAttribute("href", "/admin/banners");
+    for (const name of ["Noticias", "Ejes de Acción", "Miembros del Equipo"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    }
+    expect(
+      screen.getByRole("button", { name: "Configuración" }),
     ).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Contenido privado")).toBeInTheDocument();
+  });
+
+  it("no muestra Configuración cuando la sesión es de editor", async () => {
+    mockedGetCurrentUser.mockResolvedValue({ ...user, role: "editor" });
+
+    render(
+      <AdminShell>
+        <p>Contenido privado</p>
+      </AdminShell>,
+    );
+
+    expect(
+      await screen.findByRole("link", { name: /Volver a la página/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Configuración" }),
+    ).not.toBeInTheDocument();
   });
 });
