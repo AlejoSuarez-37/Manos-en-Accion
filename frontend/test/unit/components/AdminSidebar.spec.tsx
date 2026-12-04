@@ -29,13 +29,19 @@ describe("AdminSidebar", () => {
     expect(
       screen.getByRole("link", { name: "Banners" }),
     ).toHaveAttribute("href", "/admin/banners");
+    expect(
+      screen.getByRole("link", { name: "Noticias" }),
+    ).toHaveAttribute("href", "/admin/noticias");
+    expect(
+      screen.getByRole("link", { name: "Ejes de Acción" }),
+    ).toHaveAttribute("href", "/admin/ejes");
+    expect(
+      screen.getByRole("link", { name: "Cuenta" }),
+    ).toHaveAttribute("href", "/admin/cuenta");
 
-    for (const name of ["Noticias", "Ejes de Acción", "Miembros del Equipo"]) {
-      expect(screen.getByRole("button", { name })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-    }
+    expect(
+      screen.getByRole("link", { name: "Miembros del Equipo" }),
+    ).toHaveAttribute("href", "/admin/equipo");
   });
 
   it("muestra Configuración para un administrador", () => {
@@ -46,12 +52,15 @@ describe("AdminSidebar", () => {
     ).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("no muestra Configuración para un editor", () => {
+  it("no muestra Configuración para un editor, pero sí Cuenta", () => {
     render(<AdminSidebar role="editor" />);
 
     expect(
       screen.queryByRole("button", { name: "Configuración" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Cuenta" }),
+    ).toHaveAttribute("href", "/admin/cuenta");
   });
 
   it("cierra sesión y redirige al login", async () => {

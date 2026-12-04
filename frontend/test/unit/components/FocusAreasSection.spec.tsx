@@ -11,12 +11,14 @@ const mockedGetFocusAreas = vi.mocked(getFocusAreas);
 
 const area = {
   id: "area-1",
+  position: 1,
   name: "Educación",
   description: "Acompañamos trayectorias educativas.",
   imageUrl: "/logo.jpg",
   workshops: [
     {
       id: "huerta",
+      position: 1,
       title: "Taller de huerta",
       description: "Un espacio para aprender cultivo urbano.",
       imageUrl: "/logo.jpg",

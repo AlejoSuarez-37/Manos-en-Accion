@@ -29,7 +29,7 @@ export default function AdminSidebar({ role }: { role: AuthRole }) {
   return (
     <aside
       aria-label="Navegación de administración"
-      className="flex min-h-screen w-64 shrink-0 flex-col bg-brand-blue text-white"
+      className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-y-auto bg-brand-blue text-white"
     >
       <div className="border-b border-white/15 px-6 py-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
@@ -52,32 +52,20 @@ export default function AdminSidebar({ role }: { role: AuthRole }) {
           Banners
         </Link>
 
-        <button
-          type="button"
-          aria-disabled="true"
-          className={`${itemClassName} cursor-not-allowed text-white/60`}
-        >
+        <Link href="/admin/noticias" className={`${itemClassName} hover:bg-white/10`}>
           <NewsIcon className="h-4 w-4" />
           Noticias
-        </button>
+        </Link>
 
-        <button
-          type="button"
-          aria-disabled="true"
-          className={`${itemClassName} cursor-not-allowed text-white/60`}
-        >
+        <Link href="/admin/ejes" className={`${itemClassName} hover:bg-white/10`}>
           <FocusAreaIcon className="h-4 w-4" />
           Ejes de Acción
-        </button>
+        </Link>
 
-        <button
-          type="button"
-          aria-disabled="true"
-          className={`${itemClassName} cursor-not-allowed text-white/60`}
-        >
+        <Link href="/admin/equipo" className={`${itemClassName} hover:bg-white/10`}>
           <TeamIcon className="h-4 w-4" />
           Miembros del Equipo
-        </button>
+        </Link>
 
         {role === "admin" ? (
           <button
@@ -90,15 +78,22 @@ export default function AdminSidebar({ role }: { role: AuthRole }) {
           </button>
         ) : null}
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={isLoggingOut}
-          className={`${itemClassName} mt-auto text-white/80 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-60`}
-        >
-          <LogoutIcon className="h-4 w-4" />
-          {isLoggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
-        </button>
+        <div className="mt-auto flex flex-col gap-2">
+          <Link href="/admin/cuenta" className={`${itemClassName} hover:bg-white/10`}>
+            <AccountIcon className="h-4 w-4" />
+            Cuenta
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className={`${itemClassName} cursor-pointer hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            <LogoutIcon className="h-4 w-4" />
+            {isLoggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
+          </button>
+        </div>
 
         {error ? (
           <p
@@ -221,6 +216,24 @@ function GearIcon({ className }: { className?: string }) {
     >
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+
+function AccountIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
     </svg>
   );
 }

@@ -30,11 +30,15 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Banners" }),
   ).toHaveAttribute("href", "/admin/banners");
-  for (const name of ["Noticias", "Ejes de Acción", "Miembros del Equipo"]) {
-    await expect(
-      page.getByRole("button", { name }),
-    ).toHaveAttribute("aria-disabled", "true");
-  }
+  await expect(
+    page.getByRole("link", { name: "Noticias" }),
+  ).toHaveAttribute("href", "/admin/noticias");
+  await expect(
+    page.getByRole("link", { name: "Ejes de Acción" }),
+  ).toHaveAttribute("href", "/admin/ejes");
+  await expect(
+    page.getByRole("link", { name: "Miembros del Equipo" }),
+  ).toHaveAttribute("href", "/admin/equipo");
   await expect(
     page.getByRole("button", { name: "Configuración" }),
   ).toHaveAttribute("aria-disabled", "true");
@@ -46,7 +50,7 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/$/);
   await expect(
-    page.getByRole("heading", { name: "Talleres que abren caminos." }),
+    page.getByRole("heading", { name: "Programas que abren puertas." }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Navegación principal" }),
@@ -136,6 +140,32 @@ test("vuelve a mostrar Cerrar sesión al iniciar sesión después de salir", asy
   await expect(
     page.getByRole("button", { name: "Cerrando sesión..." }),
   ).toHaveCount(0);
+});
+
+test("permite cambiar la contraseña desde Cuenta", async ({ page }) => {
+  await mockApi(page);
+  await mockAuthApi(page);
+  await page.goto("/login");
+
+  const loginForm = page
+    .locator("form")
+    .filter({ has: page.locator("#login-email") });
+  await page.locator("#login-email").fill("admin@example.com");
+  await page.locator("#login-password").fill("secreto");
+  await loginForm.getByRole("button", { name: "Ingresar" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/banners$/);
+  await page.getByRole("link", { name: "Cuenta" }).click();
+
+  await expect(page).toHaveURL(/\/admin\/cuenta$/);
+  await page.getByLabel("Contraseña actual").fill("claveActual123");
+  await page.getByLabel("Nueva contraseña", { exact: true }).fill("claveNueva123");
+  await page.getByLabel("Repetir nueva contraseña").fill("claveNueva123");
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
+
+  await expect(page.getByRole("status")).toContainText(
+    "Contraseña actualizada correctamente.",
+  );
 });
 
 test("redirige al login cuando se intenta entrar sin sesión", async ({
