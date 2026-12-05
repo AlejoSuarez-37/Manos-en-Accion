@@ -14,6 +14,11 @@ export type LoginInput = {
   password: string;
 };
 
+export type ChangePasswordInput = {
+  currentPassword: string;
+  newPassword: string;
+};
+
 export function login(input: LoginInput): Promise<AuthUser> {
   return api<AuthUser>("/auth/login", {
     method: "POST",
@@ -27,4 +32,13 @@ export function getCurrentUser(): Promise<AuthUser> {
 
 export function logout(): Promise<void> {
   return api<void>("/auth/logout", { method: "POST" });
+}
+
+export function changePassword(
+  input: ChangePasswordInput,
+): Promise<{ message: string }> {
+  return api<{ message: string }>("/auth/me/password", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
 }

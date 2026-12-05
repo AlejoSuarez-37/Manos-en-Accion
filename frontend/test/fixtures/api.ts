@@ -22,6 +22,7 @@ export type AuthUser = {
 export type MockAuthOptions = {
   authenticated?: boolean;
   loginStatus?: number;
+  passwordStatus?: number;
   user?: AuthUser;
 };
 
@@ -44,7 +45,18 @@ const banner: MockBanner = {
   imageUrl: "/logo.jpg",
 };
 
-const newsItem = {
+type MockNews = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  bodyHtml: string;
+  publishedAt: string;
+  category: string;
+  authorId: string | null;
+  imageUrl: string;
+};
+
+const newsSeed: MockNews = {
   id: "news-1",
   title: "Nueva jornada solidaria",
   subtitle: "Un encuentro para compartir.",
@@ -55,8 +67,18 @@ const newsItem = {
   imageUrl: "/logo.jpg",
 };
 
-const teamMember = {
+type MockTeamMember = {
+  id: string;
+  position: number;
+  name: string;
+  role: string;
+  bio: string | null;
+  imageUrl: string;
+};
+
+const teamMemberSeed: MockTeamMember = {
   id: "team-1",
+  position: 1,
   name: "Ana Pérez",
   role: "Coordinadora",
   bio: "Coordina los talleres de la organización.",
@@ -70,37 +92,65 @@ const authUser: AuthUser = {
   role: "admin",
 };
 
-export const focusAreaDetail = {
-  id: "area-1",
-  name: "Educación",
-  description: "Acompañamos trayectorias educativas.",
-  imageUrl: "/logo.jpg",
-  workshops: [
-    {
-      id: "huerta",
-      title: "Taller de huerta",
-      description: "Un espacio para aprender cultivo urbano.",
-      imageUrl: "/logo.jpg",
-      pdfUrl: "https://example.com/huerta.pdf",
-      pdfName: "huerta.pdf",
-      focusAreaId: "area-1",
-    },
-    {
-      id: "arte",
-      title: "Taller de arte",
-      description: "Exploramos distintas técnicas expresivas.",
-      imageUrl: "/logo.jpg",
-      pdfUrl: null,
-      pdfName: null,
-      focusAreaId: "area-1",
-    },
-  ],
+type MockWorkshop = {
+  id: string;
+  position: number;
+  title: string;
+  description: string;
+  imageUrl: string;
+  pdfUrl: string | null;
+  pdfName: string | null;
+  focusAreaId: string;
 };
 
-export const focusAreaSummary = {
-  ...focusAreaDetail,
-  workshops: [focusAreaDetail.workshops[0]],
+type MockFocusArea = {
+  id: string;
+  position: number;
+  name: string;
+  description: string | null;
+  imageUrl: string;
+  workshops: MockWorkshop[];
 };
+
+const focusAreasSeed: MockFocusArea[] = [
+  {
+    id: "area-1",
+    position: 1,
+    name: "Educación",
+    description: "Acompañamos trayectorias educativas.",
+    imageUrl: "/logo.jpg",
+    workshops: [
+      {
+        id: "huerta",
+        position: 1,
+        title: "Taller de huerta",
+        description: "Un espacio para aprender cultivo urbano.",
+        imageUrl: "/logo.jpg",
+        pdfUrl: "https://example.com/huerta.pdf",
+        pdfName: "huerta.pdf",
+        focusAreaId: "area-1",
+      },
+      {
+        id: "arte",
+        position: 2,
+        title: "Taller de arte",
+        description: "Exploramos distintas técnicas expresivas.",
+        imageUrl: "/logo.jpg",
+        pdfUrl: null,
+        pdfName: null,
+        focusAreaId: "area-1",
+      },
+    ],
+  },
+  {
+    id: "area-2",
+    position: 2,
+    name: "Voluntariado",
+    description: "Acciones solidarias en la comunidad.",
+    imageUrl: "/logo.jpg",
+    workshops: [],
+  },
+];
 
 async function fulfillJson(route: Route, body: unknown, status = 200) {
   await route.fulfill({
@@ -120,10 +170,143 @@ function readPosition(route: Route): number | null {
   return match ? Number(match[1]) : null;
 }
 
+function readFormValue(route: Route, name: string): string | null {
+  const body = route.request().postDataBuffer()?.toString("utf8") ?? "";
+  const match = body.match(
+    new RegExp(`name="${name}"\\r\\n\\r\\n([\\s\\S]*?)\\r\\n--`),
+  );
+
+  return match ? match[1] : null;
+}
+
+function newsExcerpt(html: string, max = 200): string {
+  const text = html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!text) return "";
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+}
+
+function toNewsListItem(item: MockNews) {
+  return {
+    id: item.id,
+    title: item.title,
+    subtitle: item.subtitle,
+    excerpt: newsExcerpt(item.bodyHtml),
+    publishedAt: item.publishedAt,
+    category: item.category,
+    authorId: item.authorId,
+    imageUrl: item.imageUrl,
+  };
+}
+
 function sortedBanners(banners: MockBanner[]): MockBanner[] {
   return [...banners].sort(
     (a, b) => a.position - b.position || a.id.localeCompare(b.id),
   );
+}
+
+async function mockNewsApi(page: Page) {
+  const news: MockNews[] = [{ ...newsSeed }];
+  let sequence = news.length;
+
+  await page.route(
+    (url) => url.pathname === "/news",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        sequence += 1;
+        const created: MockNews = {
+          id: `news-${sequence}`,
+          title: readFormValue(route, "title") ?? "Noticia sin título",
+          subtitle: readFormValue(route, "subtitle") || null,
+          bodyHtml: readFormValue(route, "bodyHtml") ?? "",
+          publishedAt: new Date().toISOString(),
+          category: readFormValue(route, "category") ?? "General",
+          authorId: null,
+          imageUrl: "/logo.jpg",
+        };
+        news.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const requestedPage = Number(url.searchParams.get("page") ?? 1);
+      const requestedLimit = Number(url.searchParams.get("limit") ?? 10);
+      const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+      const limit = Number.isFinite(requestedLimit) && requestedLimit > 0 ? requestedLimit : 10;
+      const ordered = [...news].sort((a, b) =>
+        b.publishedAt.localeCompare(a.publishedAt),
+      );
+      const total = ordered.length;
+      const items = ordered
+        .slice((page - 1) * limit, page * limit)
+        .map(toNewsListItem);
+
+      await fulfillJson(route, {
+        items,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      });
+    },
+  );
+
+  await page.route(
+    (url) => /^\/news\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = route.request().url().split("/").pop() ?? "";
+      const current = news.find((item) => item.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH" || method === "PUT") {
+        const title = readFormValue(route, "title");
+        const subtitle = readFormValue(route, "subtitle");
+        const bodyHtml = readFormValue(route, "bodyHtml");
+        const category = readFormValue(route, "category");
+
+        if (title !== null) current.title = title;
+        if (subtitle !== null) current.subtitle = subtitle.trim() || null;
+        if (bodyHtml !== null) current.bodyHtml = bodyHtml;
+        if (category !== null) current.category = category;
+
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        const index = news.indexOf(current);
+        news.splice(index, 1);
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { news };
 }
 
 async function mockBannersApi(page: Page) {
@@ -204,6 +387,387 @@ async function mockBannersApi(page: Page) {
   return { banners };
 }
 
+function hasFilePart(route: Route, name: string): boolean {
+  const body = route.request().postDataBuffer()?.toString("utf8") ?? "";
+  return new RegExp(`name="${name}"; filename="`, "i").test(body);
+}
+
+function sortedAreas(areas: MockFocusArea[]): MockFocusArea[] {
+  return [...areas]
+    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+    .map((area) => ({
+      ...area,
+      workshops: [...area.workshops].sort(
+        (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+      ),
+    }));
+}
+
+function allWorkshops(areas: MockFocusArea[]): MockWorkshop[] {
+  return areas
+    .flatMap((area) => area.workshops)
+    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+}
+
+async function mockFocusAreasApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  const areas: MockFocusArea[] = focusAreasSeed.map((area) => ({
+    ...area,
+    workshops: area.workshops.map((workshop) => ({ ...workshop })),
+  }));
+  let areaSequence = areas.length;
+
+  await page.route(
+    (url) => url.pathname === "/focus-areas",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        areaSequence += 1;
+        const created: MockFocusArea = {
+          id: `area-${areaSequence}`,
+          position: Math.max(...areas.map((item) => item.position), 0) + 1,
+          name: readFormValue(route, "name") ?? "Eje sin nombre",
+          description: readFormValue(route, "description") || null,
+          imageUrl: "/logo.jpg",
+          workshops: [],
+        };
+        areas.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, sortedAreas(areas));
+    },
+  );
+
+  await page.route(
+    (url) => /^\/focus-areas\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(route.request().url().split("/").pop() ?? "");
+      const current = areas.find((area) => area.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const name = readFormValue(route, "name");
+        const description = readFormValue(route, "description");
+        const position = readPosition(route);
+
+        if (name !== null) current.name = name;
+        if (description !== null) current.description = description || null;
+        if (position !== null) current.position = position;
+
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        if (current.workshops.length > 0) {
+          await fulfillJson(
+            route,
+            { message: "El eje tiene talleres asociados" },
+            409,
+          );
+          return;
+        }
+
+        const index = areas.indexOf(current);
+        areas.splice(index, 1);
+        areas.forEach((area) => {
+          if (area.position > current.position) area.position -= 1;
+        });
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (options.focusAreaStatus === 404) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  await page.route(
+    (url) => url.pathname === "/workshops",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        const focusAreaId = readFormValue(route, "focusAreaId") ?? "";
+        const area = areas.find((item) => item.id === focusAreaId);
+
+        if (!area) {
+          await fulfillJson(
+            route,
+            { message: "El eje de acción indicado no existe" },
+            400,
+          );
+          return;
+        }
+
+        const hasPdf = hasFilePart(route, "pdf");
+        const created: MockWorkshop = {
+          id: `workshop-${Date.now()}`,
+          position:
+            Math.max(...area.workshops.map((item) => item.position), 0) + 1,
+          title: readFormValue(route, "title") ?? "Taller sin título",
+          description: readFormValue(route, "description") ?? "",
+          imageUrl: "/logo.jpg",
+          pdfUrl: hasPdf ? "https://example.com/subido.pdf" : null,
+          pdfName: hasPdf
+            ? readFormValue(route, "pdfName") || "subido.pdf"
+            : null,
+          focusAreaId: area.id,
+        };
+        area.workshops.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      const url = new URL(route.request().url());
+      const focusAreaId = url.searchParams.get("focusAreaId");
+      const workshops = focusAreaId
+        ? allWorkshops(areas).filter(
+            (workshop) => workshop.focusAreaId === focusAreaId,
+          )
+        : allWorkshops(areas);
+
+      await fulfillJson(route, workshops);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/workshops\/[^/]+\/pdf$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = route.request().url().split("/").slice(-2)[0];
+      const workshop = allWorkshops(areas).find((item) => item.id === id);
+
+      if (!workshop) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (!workshop.pdfUrl) {
+        await fulfillJson(route, { message: "Sin PDF" }, 404);
+        return;
+      }
+
+      if (method === "DELETE") {
+        workshop.pdfUrl = null;
+        workshop.pdfName = null;
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, workshop);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/workshops\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = route.request().url().split("/").pop() ?? "";
+      const workshop = allWorkshops(areas).find((item) => item.id === id);
+
+      if (!workshop) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const title = readFormValue(route, "title");
+        const description = readFormValue(route, "description");
+        const focusAreaId = readFormValue(route, "focusAreaId");
+        const position = readPosition(route);
+        const hasPdf = hasFilePart(route, "pdf");
+        const pdfName = readFormValue(route, "pdfName");
+
+        if (title !== null) workshop.title = title;
+        if (description !== null) workshop.description = description;
+        if (position !== null) workshop.position = position;
+
+        if (focusAreaId !== null && focusAreaId !== workshop.focusAreaId) {
+          const source = areas.find(
+            (area) => area.id === workshop.focusAreaId,
+          );
+          const target = areas.find((area) => area.id === focusAreaId);
+
+          if (!target) {
+            await fulfillJson(
+              route,
+              { message: "El eje de acción indicado no existe" },
+              400,
+            );
+            return;
+          }
+
+          if (source) {
+            source.workshops = source.workshops.filter(
+              (item) => item.id !== workshop.id,
+            );
+          }
+          workshop.focusAreaId = target.id;
+          workshop.position =
+            Math.max(...target.workshops.map((item) => item.position), 0) + 1;
+          target.workshops.push(workshop);
+        }
+
+        if (hasPdf) {
+          workshop.pdfUrl = "https://example.com/subido.pdf";
+          workshop.pdfName = pdfName || "subido.pdf";
+        }
+
+        await fulfillJson(route, workshop);
+        return;
+      }
+
+      if (method === "DELETE") {
+        const area = areas.find((item) => item.id === workshop.focusAreaId);
+        if (area) {
+          area.workshops = area.workshops.filter(
+            (item) => item.id !== workshop.id,
+          );
+          area.workshops.forEach((item) => {
+            if (item.position > workshop.position) item.position -= 1;
+          });
+        }
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, workshop);
+    },
+  );
+
+  return { areas };
+}
+
+function sortedTeamMembers(members: MockTeamMember[]): MockTeamMember[] {
+  return [...members].sort(
+    (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+  );
+}
+
+async function mockTeamMembersApi(page: Page) {
+  const members: MockTeamMember[] = [{ ...teamMemberSeed }];
+  let sequence = members.length;
+
+  await page.route(
+    (url) => url.pathname === "/team-members",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        sequence += 1;
+        const created: MockTeamMember = {
+          id: `team-${sequence}`,
+          position: Math.max(...members.map((item) => item.position), 0) + 1,
+          name: readFormValue(route, "name") ?? "Integrante sin nombre",
+          role: readFormValue(route, "role") ?? "",
+          bio: null,
+          imageUrl: "/logo.jpg",
+        };
+        members.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, sortedTeamMembers(members));
+    },
+  );
+
+  await page.route(
+    (url) => /^\/team-members\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(route.request().url().split("/").pop() ?? "");
+      const current = members.find((member) => member.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const name = readFormValue(route, "name");
+        const role = readFormValue(route, "role");
+        const position = readPosition(route);
+
+        if (name !== null) current.name = name;
+        if (role !== null) current.role = role;
+        if (position !== null) current.position = position;
+
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        const index = members.indexOf(current);
+        members.splice(index, 1);
+        members.forEach((member) => {
+          if (member.position > current.position) member.position -= 1;
+        });
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { members };
+}
+
 export async function mockAuthApi(
   page: Page,
   options: MockAuthOptions = {},
@@ -248,6 +812,20 @@ export async function mockAuthApi(
     return fulfillJson(route, user);
   });
 
+  await page.route("**/auth/me/password", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    if (options.passwordStatus && options.passwordStatus >= 400) {
+      await fulfillJson(route, { message: "Error" }, options.passwordStatus);
+      return;
+    }
+
+    await fulfillJson(route, { message: "Password updated" });
+  });
+
   return {
     isAuthenticated: () => authenticated,
   };
@@ -256,21 +834,9 @@ export async function mockAuthApi(
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const contactRequests: ContactRequest[] = [];
   const banners = await mockBannersApi(page);
-
-  await page.route("**/news", (route) => fulfillJson(route, [newsItem]));
-  await page.route("**/team-members", (route) => fulfillJson(route, [teamMember]));
-
-  await page.route(/\/focus-areas$/, (route) =>
-    fulfillJson(route, [focusAreaSummary]),
-  );
-
-  await page.route(/\/focus-areas\/[^/]+$/, (route) => {
-    if (options.focusAreaStatus === 404) {
-      return fulfillJson(route, { message: "No encontrado" }, 404);
-    }
-
-    return fulfillJson(route, focusAreaDetail);
-  });
+  const news = await mockNewsApi(page);
+  const focusAreas = await mockFocusAreasApi(page, options);
+  const team = await mockTeamMembersApi(page);
 
   await page.route("**/api/contact/corporate", async (route) => {
     if (route.request().method() === "OPTIONS") {
@@ -292,5 +858,11 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     });
   });
 
-  return { contactRequests, banners: banners.banners };
+  return {
+    contactRequests,
+    banners: banners.banners,
+    news: news.news,
+    focusAreas: focusAreas.areas,
+    teamMembers: team.members,
+  };
 }
