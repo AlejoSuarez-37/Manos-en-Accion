@@ -32,6 +32,11 @@ export default defineConfig({
       MAIL_FROM: 'no-reply@example.com',
       CONTACT_CORPORATE_EMAIL: 'info@example.com',
       CONTACT_VOLUNTEER_EMAIL: 'voluntarios@example.com',
+      PUBLIC_SITE_URL:
+        process.env.PUBLIC_SITE_URL ?? 'http://localhost:3001',
+      SETTINGS_ENCRYPTION_KEY:
+        process.env.SETTINGS_ENCRYPTION_KEY ??
+        'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
     },
   },
 });
