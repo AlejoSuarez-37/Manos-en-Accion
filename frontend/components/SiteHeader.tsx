@@ -6,7 +6,7 @@ const navLinks = [
   { label: "¿Quiénes somos?", href: "/#quienes-somos" },
   { label: "Contacto", href: "/#contacto" },
   { label: "Noticias", href: "/noticias" },
-  { label: "Administración", href: "#" },
+  { label: "Administración", href: "/login" },
 ];
 
 export default function SiteHeader() {

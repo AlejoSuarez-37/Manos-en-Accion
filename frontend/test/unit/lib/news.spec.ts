@@ -1,0 +1,190 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  createNews,
+  deleteNews,
+  getNews,
+  getNewsById,
+  newsExcerpt,
+  updateNews,
+  type NewsInput,
+  type PublicNews,
+} from "@/lib/news";
+
+const news: PublicNews = {
+  id: "news-1",
+  title: "Noticia de ejemplo",
+  subtitle: "Un subtítulo",
+  bodyHtml: "<p>Cuerpo de la noticia</p>",
+  publishedAt: "2026-01-15T12:00:00.000Z",
+  category: "Institucional",
+  authorId: null,
+  imageUrl: "/logo.jpg",
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: vi.fn().mockResolvedValue(body),
+  } as unknown as Response;
+}
+
+describe("news", () => {
+  it("consulta el listado paginado sin parámetros por defecto", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ items: [news], total: 1, page: 1, limit: 10, totalPages: 1 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getNews();
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toMatch(/\/news$/);
+    expect(init.method).toBeUndefined();
+  });
+
+  it("construye la query con página, límite y categoría", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ items: [], total: 0, page: 2, limit: 20, totalPages: 1 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getNews({ page: 2, limit: 20, category: "Proyectos" });
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toContain("/news?");
+    expect(url).toContain("page=2");
+    expect(url).toContain("limit=20");
+    expect(url).toContain("category=Proyectos");
+  });
+
+  it("obtiene el detalle de una noticia por id", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(news));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getNewsById("news-1")).resolves.toEqual(news);
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toMatch(/\/news\/news-1$/);
+  });
+
+  it("crea una noticia enviando los campos como FormData", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(news, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["imagen"], "noticia.png", { type: "image/png" });
+    const input: NewsInput = {
+      title: "Noticia de ejemplo",
+      subtitle: "Un subtítulo",
+      bodyHtml: "<p>Cuerpo de la noticia</p>",
+      category: "Institucional",
+    };
+
+    await expect(createNews(input, file)).resolves.toEqual(news);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toMatch(/\/news$/);
+    expect(init.method).toBe("POST");
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get("title")).toBe("Noticia de ejemplo");
+    expect((init.body as FormData).get("subtitle")).toBe("Un subtítulo");
+    expect((init.body as FormData).get("bodyHtml")).toBe(
+      "<p>Cuerpo de la noticia</p>",
+    );
+    expect((init.body as FormData).get("category")).toBe("Institucional");
+    expect((init.body as FormData).get("image")).toBe(file);
+  });
+
+  it("omite el subtítulo al crear cuando es null", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(news, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["imagen"], "noticia.png", { type: "image/png" });
+
+    await createNews(
+      {
+        title: "Sin subtítulo",
+        subtitle: null,
+        bodyHtml: "<p>Cuerpo</p>",
+        category: "General",
+      },
+      file,
+    );
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect((init.body as FormData).get("subtitle")).toBeNull();
+  });
+
+  it("actualiza una noticia con los campos provistos y la imagen opcional", async () => {
+    const updated = { ...news, title: "Título corregido" };
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(updated));
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["imagen"], "nueva.png", { type: "image/png" });
+
+    await expect(
+      updateNews("news-1", { title: "Título corregido" }, file),
+    ).resolves.toEqual(updated);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toMatch(/\/news\/news-1$/);
+    expect(init.method).toBe("PATCH");
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get("title")).toBe("Título corregido");
+    expect((init.body as FormData).get("subtitle")).toBeNull();
+    expect((init.body as FormData).get("image")).toBe(file);
+  });
+
+  it("envía el subtítulo vacío al actualizar cuando pasa a null", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(news));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await updateNews("news-1", { subtitle: null });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect((init.body as FormData).get("subtitle")).toBe("");
+  });
+
+  it("elimina una noticia por id", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+    } as Response);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteNews("news-1")).resolves.toBeUndefined();
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toMatch(/\/news\/news-1$/);
+    expect(init.method).toBe("DELETE");
+  });
+});
+
+describe("newsExcerpt", () => {
+  it("quita las etiquetas HTML y normaliza los espacios", () => {
+    expect(newsExcerpt("<p>Hola <strong>mundo</strong></p>")).toBe("Hola mundo");
+  });
+
+  it("decodifica las entidades HTML", () => {
+    expect(newsExcerpt("A &amp; B &lt; C")).toBe("A & B < C");
+  });
+
+  it("trunca al máximo indicado y agrega puntos suspensivos", () => {
+    const text = "a".repeat(300);
+
+    const result = newsExcerpt(text, 200);
+
+    expect(result).toHaveLength(201);
+    expect(result).toBe(`${"a".repeat(200)}…`);
+  });
+
+  it("devuelve un string vacío cuando no queda texto", () => {
+    expect(newsExcerpt("<p>  </p>")).toBe("");
+    expect(newsExcerpt("")).toBe("");
+  });
+});

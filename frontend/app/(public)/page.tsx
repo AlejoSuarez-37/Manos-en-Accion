@@ -1,10 +1,8 @@
 import AboutSection from "@/components/AboutSection";
 import BannersSection from "@/components/BannersSection";
 import NewsSection from "@/components/news/NewsSection";
-import SiteHeader from "@/components/SiteHeader";
 import ContactSection from "@/components/ContactSection";
 import FocusAreasSection from "@/components/FocusAreasSection";
-import NewsSection from "@/components/NewsSection";
 
 
 export default function Home() {

@@ -25,6 +25,7 @@ import { SponsorsModule } from './sponsors/sponsors.module.js';
 import { CreateNewsTables1795824000000 } from './migrations/1795824000000-CreateNewsTables.js';
 import { NewsModule } from './news/news.module.js';
 import { CreateBannersTable1795737600000 } from './migrations/1795737600000-CreateBannersTable.js';
+import { AddPositionToTeamFocusAreasWorkshops1795910400000 } from './migrations/1795910400000-AddPositionToTeamFocusAreasWorkshops.js';
 import { BannersModule } from './banners/banners.module.js';
 import { ContactModule } from './contact/contact.module.js';
 import { MailModule } from './mail/mail.module.js';
@@ -59,6 +60,7 @@ import { MailModule } from './mail/mail.module.js';
             CreateSponsorsTable1795651200000,
             CreateNewsTables1795824000000,
             CreateBannersTable1795737600000,
+            AddPositionToTeamFocusAreasWorkshops1795910400000,
           ],
           migrationsRun: true,
           dropSchema: isTest,

@@ -63,7 +63,7 @@ export default async function NoticiasPage({ searchParams }: NoticiasPageProps) 
     }
 
     return (
-        <div className="mx-auto w-full max-w-[1240px] px-5 py-14 lg:px-8 lg:py-20">
+        <main className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col px-5 py-14 lg:px-8 lg:py-20">
             <NewsBreadcrumb />
 
             <h1 className="mt-6 font-serif text-5xl leading-tight text-foreground sm:text-6xl">
@@ -106,6 +106,6 @@ export default async function NoticiasPage({ searchParams }: NoticiasPageProps) 
                     />
                 </>
             )}
-        </div>
+        </main>
     );
 }

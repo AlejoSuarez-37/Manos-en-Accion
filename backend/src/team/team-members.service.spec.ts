@@ -15,6 +15,7 @@ const archivo = () =>
 const miembro = (overrides: Partial<TeamMember> = {}): TeamMember =>
   ({
     id: '11111111-1111-1111-1111-111111111111',
+    position: 1,
     name: 'Ana Pérez',
     role: 'Coordinadora',
     bio: 'Biografía',
@@ -31,6 +32,13 @@ describe('TeamMembersService', () => {
     find: ReturnType<typeof vi.fn>;
     findOneBy: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    createQueryBuilder: ReturnType<typeof vi.fn>;
+  };
+  let updateBuilder: {
+    update: ReturnType<typeof vi.fn>;
+    set: ReturnType<typeof vi.fn>;
+    where: ReturnType<typeof vi.fn>;
+    execute: ReturnType<typeof vi.fn>;
   };
   let storage: {
     uploadImage: ReturnType<typeof vi.fn>;
@@ -41,12 +49,19 @@ describe('TeamMembersService', () => {
   let service: TeamMembersService;
 
   beforeEach(() => {
+    updateBuilder = {
+      update: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      execute: vi.fn().mockResolvedValue({ affected: 1, raw: [] }),
+    };
     members = {
       create: vi.fn((input) => input),
       save: vi.fn(async (input) => input),
       find: vi.fn().mockResolvedValue([]),
       findOneBy: vi.fn().mockResolvedValue(null),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
+      createQueryBuilder: vi.fn(() => updateBuilder),
     };
     storage = {
       uploadImage: vi
@@ -73,6 +88,7 @@ describe('TeamMembersService', () => {
       TEAM_IMAGE_RULE,
     );
     expect(members.create).toHaveBeenCalledWith({
+      position: 1,
       name: 'Ana',
       role: 'Coordinadora',
       bio: null,
@@ -80,6 +96,20 @@ describe('TeamMembersService', () => {
     });
     expect(resultado.imageUrl).toContain('team-members/nueva.png');
     expect(resultado).not.toHaveProperty('imageKey');
+  });
+
+  it('asigna la última posición más uno al crear', async () => {
+    members.find.mockResolvedValue([miembro({ position: 4 })]);
+
+    await service.create({ name: 'Ana', role: 'Coordinadora' }, archivo());
+
+    expect(members.find).toHaveBeenCalledWith({
+      order: { position: 'DESC' },
+      take: 1,
+    });
+    expect(members.create).toHaveBeenCalledWith(
+      expect.objectContaining({ position: 5 }),
+    );
   });
 
   it('limpia la imagen subida si falla el guardado', async () => {
@@ -129,6 +159,21 @@ describe('TeamMembersService', () => {
     expect(storage.delete).toHaveBeenCalledWith('team-members/nueva.png');
   });
 
+  it('actualiza la posición sin tocar la imagen', async () => {
+    members.findOneBy.mockResolvedValue(miembro());
+
+    const resultado = await service.update(
+      '11111111-1111-1111-1111-111111111111',
+      { position: 3 },
+    );
+
+    expect(storage.uploadImage).not.toHaveBeenCalled();
+    expect(members.save).toHaveBeenCalledWith(
+      expect.objectContaining({ position: 3 }),
+    );
+    expect(resultado.position).toBe(3);
+  });
+
   it('no toca imágenes en una actualización sin foto', async () => {
     members.findOneBy.mockResolvedValue(miembro());
 
@@ -156,6 +201,26 @@ describe('TeamMembersService', () => {
     expect(members.save).not.toHaveBeenCalled();
   });
 
+  it('decrementa en 1 las posiciones posteriores al miembro eliminado', async () => {
+    members.findOneBy.mockResolvedValue(miembro({ position: 2 }));
+
+    await service.remove('11111111-1111-1111-1111-111111111111');
+
+    expect(members.createQueryBuilder).toHaveBeenCalledTimes(1);
+    expect(updateBuilder.update).toHaveBeenCalledWith(TeamMember);
+    const values = updateBuilder.set.mock.calls[0][0] as {
+      position: () => string;
+    };
+    expect(values.position()).toBe('position - 1');
+    expect(updateBuilder.where).toHaveBeenCalledWith(
+      'position > :deletedPosition',
+      { deletedPosition: 2 },
+    );
+    expect(updateBuilder.execute.mock.invocationCallOrder[0]).toBeGreaterThan(
+      members.delete.mock.invocationCallOrder[0],
+    );
+  });
+
   it('no borra la fila si falla Cloudinary', async () => {
     members.findOneBy.mockResolvedValue(miembro());
     storage.deleteRequired.mockRejectedValue(new Error('Cloudinary caído'));
@@ -171,7 +236,9 @@ describe('TeamMembersService', () => {
 
     const resultado = await service.findAll();
 
-    expect(members.find).toHaveBeenCalledWith({ order: { createdAt: 'DESC' } });
+    expect(members.find).toHaveBeenCalledWith({
+      order: { position: 'ASC', createdAt: 'ASC' },
+    });
     expect(resultado[0]).toEqual(
       expect.objectContaining({ imageUrl: 'https://cdn/team-members/ana.png' }),
     );

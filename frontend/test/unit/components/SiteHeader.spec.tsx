@@ -22,8 +22,8 @@ describe("SiteHeader", () => {
       "/#ejes-de-accion",
       "/#quienes-somos",
       "/#contacto",
-      "#",
-      "#",
+      "/noticias",
+      "/login",
     ]);
   });
 

@@ -182,6 +182,52 @@ describe('Workshops y focus areas (e2e)', () => {
     expect(detail.body.pdfName).toBe('Programa del taller');
   });
 
+  it('asigna posiciones por eje, permite reordenar y compacta solo dentro del eje', async () => {
+    const admin = await signIn(adminEmail, adminPassword);
+    const areaA = await createArea(admin, { name: 'Área A' }).expect(201);
+    const areaB = await createArea(admin, { name: 'Área B' }).expect(201);
+
+    expect([areaA.body.position, areaB.body.position]).toEqual([1, 2]);
+
+    const workshopA1 = await createWorkshop(admin, areaA.body.id as string, {
+      title: 'A1',
+    }).expect(201);
+    const workshopA2 = await createWorkshop(admin, areaA.body.id as string, {
+      title: 'A2',
+    }).expect(201);
+    const workshopB1 = await createWorkshop(admin, areaB.body.id as string, {
+      title: 'B1',
+    }).expect(201);
+
+    expect(
+      [workshopA1, workshopA2, workshopB1].map((item) => item.body.position),
+    ).toEqual([1, 2, 1]);
+
+    const reordered = await admin
+      .patch(`/workshops/${workshopA2.body.id}`)
+      .field('position', '5')
+      .expect(200);
+    expect(reordered.body.position).toBe(5);
+
+    await admin.delete(`/workshops/${workshopA1.body.id}`).expect(204);
+
+    const areaAWorkshops = await request(server)
+      .get('/workshops')
+      .query({ focusAreaId: areaA.body.id })
+      .expect(200);
+    expect(
+      areaAWorkshops.body.map((item: { position: number }) => item.position),
+    ).toEqual([4]);
+
+    const areaBWorkshops = await request(server)
+      .get('/workshops')
+      .query({ focusAreaId: areaB.body.id })
+      .expect(200);
+    expect(
+      areaBWorkshops.body.map((item: { position: number }) => item.position),
+    ).toEqual([1]);
+  });
+
   it('exige sesión para escribir y permite a editores gestionar contenido', async () => {
     await createArea(request.agent(server), { name: 'Sin sesión' }).expect(401);
     await createWorkshop(request.agent(server), unknownId).expect(401);

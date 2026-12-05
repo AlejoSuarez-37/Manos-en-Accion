@@ -7,6 +7,7 @@ export const toPublicWorkshop = (
   storage: StorageService,
 ): PublicWorkshop => ({
   id: workshop.id,
+  position: workshop.position,
   title: workshop.title,
   description: workshop.description,
   imageUrl: storage.getUrl(workshop.imageKey, WORKSHOP_IMAGE_RULE),

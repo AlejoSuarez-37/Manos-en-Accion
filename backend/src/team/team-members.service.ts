@@ -21,7 +21,9 @@ export class TeamMembersService {
   ) {}
 
   async findAll(): Promise<PublicTeamMember[]> {
-    const members = await this.members.find({ order: { createdAt: 'DESC' } });
+    const members = await this.members.find({
+      order: { position: 'ASC', createdAt: 'ASC' },
+    });
     return members.map((member) => this.toPublic(member));
   }
 
@@ -33,8 +35,14 @@ export class TeamMembersService {
     input: CreateTeamMemberDto,
     file?: Express.Multer.File,
   ): Promise<PublicTeamMember> {
+    const last = await this.members.find({
+      order: { position: 'DESC' },
+      take: 1,
+    });
+    const position = (last[0]?.position ?? 0) + 1;
     const image = await this.storage.uploadImage(file, TEAM_IMAGE_RULE);
     const member = this.members.create({
+      position,
       name: input.name,
       role: input.role,
       bio: input.bio ?? null,
@@ -74,6 +82,9 @@ export class TeamMembersService {
       if (input.bio !== undefined) {
         member.bio = input.bio || null;
       }
+      if (input.position !== undefined) {
+        member.position = input.position;
+      }
       if (image) {
         member.imageKey = image.key;
       }
@@ -96,6 +107,17 @@ export class TeamMembersService {
     if (result.affected === 0) {
       throw new NotFoundException(`Miembro del equipo ${id} no encontrado`);
     }
+
+    await this.shiftPositionsAfter(member.position);
+  }
+
+  private async shiftPositionsAfter(deletedPosition: number): Promise<void> {
+    await this.members
+      .createQueryBuilder()
+      .update(TeamMember)
+      .set({ position: () => 'position - 1' })
+      .where('position > :deletedPosition', { deletedPosition })
+      .execute();
   }
 
   private async findOneEntity(id: string): Promise<TeamMember> {
@@ -109,6 +131,7 @@ export class TeamMembersService {
   private toPublic(member: TeamMember): PublicTeamMember {
     return {
       id: member.id,
+      position: member.position,
       name: member.name,
       role: member.role,
       bio: member.bio ?? null,
