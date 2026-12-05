@@ -27,7 +27,7 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
   ).toHaveAttribute("href", "/#contacto");
 
   await expect(
-    page.getByRole("heading", { name: "Talleres que abren caminos." }),
+    page.getByRole("heading", { name: "Programas que abren puertas." }),
   ).toBeVisible();
 
   const areaLink = page.getByRole("link", {

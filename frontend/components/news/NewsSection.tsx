@@ -1,13 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
-import {
-  formatNewsDate,
-  getLatestNews,
-  type PublicNewsListItem,
-} from "@/lib/news";
+import { getLatestNews, type PublicNewsListItem } from "@/lib/news";
 import Link from "next/link";
+import NewsCard from "./NewsCard";
 
 const gradients = [
   "from-[#d7ebe3] via-[#eef6f8] to-[#f6f0e4]",
@@ -84,52 +80,16 @@ export default function NewsSection() {
 
       {status === "ready" && news.length > 0 && (
         <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {news.map((item, index) => {
-            const subtitle = item.subtitle?.trim();
-
-            return (
-              <article key={item.id}>
-                <Link
-                  href={`/noticias/${item.id}`}
-                  aria-label={`Ver noticia: ${item.title}`}
-                  className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-4"
-                >
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-                    <div
-                      className={`absolute inset-0 bg-gradient-to-br ${gradients[index % gradients.length]
-                        }`}
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <SparkIcon className="h-16 w-16 text-brand-blue/15" />
-                    </div>
-                    <Image
-                      src={item.imageUrl}
-                      alt={item.title}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
-                      {item.category}
-                    </span>
-                  </div>
-
-                  <p className="mt-4 text-xs text-muted">
-                    {formatNewsDate(item.publishedAt)}
-                  </p>
-                  <h3 className="mt-2 font-serif text-2xl leading-snug text-foreground transition-colors group-hover:text-brand-blue">
-                    {item.title}
-                  </h3>
-                  <p
-                    className={`mt-2 text-sm leading-relaxed text-muted ${subtitle ? "" : "line-clamp-2"
-                      }`}
-                  >
-                    {subtitle || item.excerpt}
-                  </p>
-                </Link>
-              </article>
-            );
-          })}
+          {news.map((item, index) => (
+            <Link
+              key={item.id}
+              href={`/noticias/${item.id}`}
+              aria-label={`Ver noticia: ${item.title}`}
+              className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-4"
+            >
+              <NewsCard news={item} index={index} />
+            </Link>
+          ))}
         </div>
       )}
     </section>
@@ -168,23 +128,6 @@ function NewspaperIcon({ className }: { className?: string }) {
       <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
       <path d="M18 14h-8M15 18h-5" />
       <path d="M10 6h8v4h-8V6Z" />
-    </svg>
-  );
-}
-
-function SparkIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" />
     </svg>
   );
 }

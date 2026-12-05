@@ -43,9 +43,9 @@ export default function FocusAreasSection() {
           </span>
           <h2
             id="focus-areas-heading"
-            className="mt-4 max-w-2xl font-serif text-4xl leading-[1.05] text-foreground sm:text-5xl"
+            className="mt-4 font-serif text-4xl leading-[1.05] text-foreground sm:text-5xl lg:whitespace-nowrap"
           >
-            Talleres que abren caminos.
+            Programas que abren puertas.
           </h2>
         </div>
       </div>

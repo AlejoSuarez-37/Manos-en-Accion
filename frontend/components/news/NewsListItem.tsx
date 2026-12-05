@@ -5,9 +5,16 @@ import type { PublicNewsListItem } from "@/lib/news";
 interface NewsListItemProps {
     news: PublicNewsListItem;
     index: number;
+    compact?: boolean;
+    unoptimized?: boolean;
 }
 
-export default function NewsListItem({ news, index }: NewsListItemProps) {
+export default function NewsListItem({
+    news,
+    index,
+    compact = false,
+    unoptimized,
+}: NewsListItemProps) {
     const reversed = index % 2 === 1;
 
     return (
@@ -15,19 +22,23 @@ export default function NewsListItem({ news, index }: NewsListItemProps) {
             <Link
                 href={`/noticias/${news.id}`}
                 aria-label={`Ver noticia: ${news.title}`}
-                className="group grid gap-6 py-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-4 lg:grid-cols-2 lg:items-center lg:gap-12"
+                className={`group grid gap-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-4 lg:grid-cols-2 lg:items-center ${compact ? "py-6 lg:gap-8" : "py-10 lg:gap-12"
+                    }`}
             >
                 <div
-                    className={`relative aspect-[4/3] overflow-hidden rounded-3xl bg-tint ${reversed ? "lg:order-last" : ""
-                        }`}
+                    className={`relative aspect-[4/3] overflow-hidden bg-tint ${compact ? "rounded-2xl" : "rounded-3xl"
+                        } ${reversed ? "lg:order-last" : ""}`}
                 >
-                    <Image
-                        src={news.imageUrl}
-                        alt={news.title}
-                        fill
-                        sizes="(max-width: 1023px) 100vw, 50vw"
-                        className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
+                    {news.imageUrl ? (
+                        <Image
+                            src={news.imageUrl}
+                            alt={news.title}
+                            fill
+                            sizes="(max-width: 1023px) 100vw, 50vw"
+                            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                            unoptimized={unoptimized}
+                        />
+                    ) : null}
                 </div>
 
                 <div>
@@ -35,7 +46,10 @@ export default function NewsListItem({ news, index }: NewsListItemProps) {
                         {news.category}
                     </span>
 
-                    <h2 className="mt-4 font-serif text-3xl leading-snug text-foreground transition-colors group-hover:text-brand-blue sm:text-4xl">
+                    <h2
+                        className={`mt-4 font-serif leading-snug text-foreground transition-colors group-hover:text-brand-blue ${compact ? "text-2xl" : "text-3xl sm:text-4xl"
+                            }`}
+                    >
                         {news.title}
                     </h2>
 

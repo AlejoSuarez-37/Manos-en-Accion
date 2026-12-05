@@ -58,12 +58,15 @@ describe("AdminShell", () => {
     expect(
       screen.getByRole("link", { name: "Banners" }),
     ).toHaveAttribute("href", "/admin/banners");
-    for (const name of ["Noticias", "Ejes de Acción", "Miembros del Equipo"]) {
-      expect(screen.getByRole("button", { name })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-    }
+    expect(
+      screen.getByRole("link", { name: "Noticias" }),
+    ).toHaveAttribute("href", "/admin/noticias");
+    expect(
+      screen.getByRole("link", { name: "Ejes de Acción" }),
+    ).toHaveAttribute("href", "/admin/ejes");
+    expect(
+      screen.getByRole("link", { name: "Miembros del Equipo" }),
+    ).toHaveAttribute("href", "/admin/equipo");
     expect(
       screen.getByRole("button", { name: "Configuración" }),
     ).toHaveAttribute("aria-disabled", "true");
