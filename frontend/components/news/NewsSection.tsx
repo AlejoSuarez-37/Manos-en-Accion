@@ -2,7 +2,11 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { getLatestNews, type PublicNewsListItem } from "@/lib/news";
+import {
+  formatNewsDate,
+  getLatestNews,
+  type PublicNewsListItem,
+} from "@/lib/news";
 import Link from "next/link";
 
 const gradients = [
@@ -10,12 +14,6 @@ const gradients = [
   "from-[#e7e2d5] via-[#eef6f8] to-[#dbe9f1]",
   "from-[#e9dfd2] via-[#f7f1e6] to-[#d9ebe4]",
 ];
-
-const dateFormatter = new Intl.DateTimeFormat("es-AR", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 export default function NewsSection() {
   const [news, setNews] = useState<PublicNewsListItem[]>([]);
@@ -90,39 +88,45 @@ export default function NewsSection() {
             const subtitle = item.subtitle?.trim();
 
             return (
-              <article key={item.id} className="group">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
-                  <div
-                    className={`absolute inset-0 bg-gradient-to-br ${gradients[index % gradients.length]
-                      }`}
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <SparkIcon className="h-16 w-16 text-brand-blue/15" />
-                  </div>
-                  <Image
-                    src={item.imageUrl}
-                    alt={item.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover"
-                  />
-                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
-                    {item.category}
-                  </span>
-                </div>
-
-                <p className="mt-4 text-xs text-muted">
-                  {formatDate(item.publishedAt)}
-                </p>
-                <h3 className="mt-2 font-serif text-2xl leading-snug text-foreground transition-colors group-hover:text-brand-blue">
-                  {item.title}
-                </h3>
-                <p
-                  className={`mt-2 text-sm leading-relaxed text-muted ${subtitle ? "" : "line-clamp-2"
-                    }`}
+              <article key={item.id}>
+                <Link
+                  href={`/noticias/${item.id}`}
+                  aria-label={`Ver noticia: ${item.title}`}
+                  className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-4"
                 >
-                  {subtitle || item.excerpt}
-                </p>
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
+                    <div
+                      className={`absolute inset-0 bg-gradient-to-br ${gradients[index % gradients.length]
+                        }`}
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <SparkIcon className="h-16 w-16 text-brand-blue/15" />
+                    </div>
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-foreground shadow-sm">
+                      {item.category}
+                    </span>
+                  </div>
+
+                  <p className="mt-4 text-xs text-muted">
+                    {formatNewsDate(item.publishedAt)}
+                  </p>
+                  <h3 className="mt-2 font-serif text-2xl leading-snug text-foreground transition-colors group-hover:text-brand-blue">
+                    {item.title}
+                  </h3>
+                  <p
+                    className={`mt-2 text-sm leading-relaxed text-muted ${subtitle ? "" : "line-clamp-2"
+                      }`}
+                  >
+                    {subtitle || item.excerpt}
+                  </p>
+                </Link>
               </article>
             );
           })}
@@ -147,29 +151,6 @@ function SkeletonGrid() {
       ))}
     </div>
   );
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : dateFormatter.format(date);
-}
-
-function bodyExcerpt(html: string): string {
-  const text = plainText(html);
-  return text.length > 400 ? text.slice(0, 400) : text;
-}
-
-function plainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function NewspaperIcon({ className }: { className?: string }) {
