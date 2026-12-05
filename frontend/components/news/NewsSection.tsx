@@ -81,7 +81,14 @@ export default function NewsSection() {
       {status === "ready" && news.length > 0 && (
         <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {news.map((item, index) => (
-            <NewsCard key={item.id} news={item} index={index} />
+            <Link
+              key={item.id}
+              href={`/noticias/${item.id}`}
+              aria-label={`Ver noticia: ${item.title}`}
+              className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-4"
+            >
+              <NewsCard news={item} index={index} />
+            </Link>
           ))}
         </div>
       )}

@@ -10,6 +10,7 @@ export type MockApiOptions = {
   contactMessage?: string;
   contactStatus?: number;
   focusAreaStatus?: number;
+  newsStatus?: number;
 };
 
 export type AuthUser = {
@@ -60,12 +61,36 @@ const newsSeed: MockNews = {
   id: "news-1",
   title: "Nueva jornada solidaria",
   subtitle: "Un encuentro para compartir.",
-  bodyHtml: "<p>Una jornada para compartir.</p>",
+  bodyHtml:
+    "<p>Una jornada para compartir.</p><h2>Aprender haciendo</h2><p>Cada persona pudo aportar algo de su experiencia.</p>",
   publishedAt: "2026-01-15T12:00:00.000Z",
   category: "Institucional",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
+
+const relatedNewsSeeds: MockNews[] = [
+  {
+    id: "news-2",
+    title: "Oficios como punto de partida",
+    subtitle: "Construir nuevas oportunidades.",
+    bodyHtml: "<p>Un espacio para aprender oficios.</p>",
+    publishedAt: "2026-01-10T12:00:00.000Z",
+    category: "Institucional",
+    authorId: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "news-3",
+    title: "Pequeñas acciones que nos acercan",
+    subtitle: "El valor de poner el tiempo al servicio de otros.",
+    bodyHtml: "<p>Pequeñas acciones que transforman.</p>",
+    publishedAt: "2026-01-05T12:00:00.000Z",
+    category: "Proyectos",
+    authorId: null,
+    imageUrl: "/logo.jpg",
+  },
+];
 
 type MockTeamMember = {
   id: string;
@@ -208,8 +233,14 @@ function sortedBanners(banners: MockBanner[]): MockBanner[] {
   );
 }
 
-async function mockNewsApi(page: Page) {
-  const news: MockNews[] = [{ ...newsSeed }];
+async function mockNewsApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  const news: MockNews[] = [
+    { ...newsSeed },
+    ...relatedNewsSeeds.map((item) => ({ ...item })),
+  ];
   let sequence = news.length;
 
   await page.route(
@@ -269,6 +300,11 @@ async function mockNewsApi(page: Page) {
 
       if (method === "OPTIONS") {
         await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (options.newsStatus === 404) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
         return;
       }
 
@@ -834,7 +870,7 @@ export async function mockAuthApi(
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const contactRequests: ContactRequest[] = [];
   const banners = await mockBannersApi(page);
-  const news = await mockNewsApi(page);
+  const news = await mockNewsApi(page, options);
   const focusAreas = await mockFocusAreasApi(page, options);
   const team = await mockTeamMembersApi(page);
 

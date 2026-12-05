@@ -67,6 +67,18 @@ export interface NewsInput {
 
 export type UpdateNewsInput = Partial<NewsInput>;
 
+const newsDateFormatter = new Intl.DateTimeFormat("es-AR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+export function formatNewsDate(value: string): string {
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime()) ? "" : newsDateFormatter.format(date);
+}
+
 export function getNews({
   search,
   category,
@@ -83,13 +95,41 @@ export function getNews({
   return api<PaginatedNews>(query ? `/news?${query}` : "/news");
 }
 
+export function getNewsById(id: string): Promise<PublicNews> {
+  return api<PublicNews>(`/news/${encodeURIComponent(id)}`);
+}
+
 export async function getLatestNews(limit = 3): Promise<PublicNewsListItem[]> {
   const { items } = await getNews({ limit });
   return items;
 }
 
-export function getNewsById(id: string): Promise<PublicNews> {
-  return api<PublicNews>(`/news/${id}`);
+export async function getRelatedNews(
+  id: string,
+  category?: NewsCategory,
+  limit = 2,
+): Promise<PublicNewsListItem[]> {
+  if (category) {
+    const { items } = await getNews({ category, limit: limit + 1 });
+    const sameCategory = items
+      .filter((item) => item.id !== id)
+      .slice(0, limit);
+
+    if (sameCategory.length === limit) {
+      return sameCategory;
+    }
+
+    const fallback = await getNews({ limit: limit + 2 });
+    const seen = new Set([id, ...sameCategory.map((item) => item.id)]);
+    const extra = fallback.items
+      .filter((item) => !seen.has(item.id))
+      .slice(0, limit - sameCategory.length);
+
+    return [...sameCategory, ...extra];
+  }
+
+  const { items } = await getNews({ limit: limit + 2 });
+  return items.filter((item) => item.id !== id).slice(0, limit);
 }
 
 export function createNews(input: NewsInput, image: File): Promise<PublicNews> {
