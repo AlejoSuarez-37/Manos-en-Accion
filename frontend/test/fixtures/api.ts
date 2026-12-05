@@ -10,6 +10,7 @@ export type MockApiOptions = {
   contactMessage?: string;
   contactStatus?: number;
   focusAreaStatus?: number;
+  newsStatus?: number;
 };
 
 export type AuthUser = {
@@ -48,12 +49,39 @@ const newsItem = {
   id: "news-1",
   title: "Nueva jornada solidaria",
   subtitle: "Un encuentro para compartir.",
-  bodyHtml: "<p>Una jornada para compartir.</p>",
+  bodyHtml:
+    "<p>Una jornada para compartir.</p><h2>Aprender haciendo</h2><p>Cada persona pudo aportar algo de su experiencia.</p>",
+  excerpt: "Una jornada para compartir.",
   publishedAt: "2026-01-15T12:00:00.000Z",
   category: "Institucional",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
+
+export const newsDetail = newsItem;
+
+const relatedNewsItems = [
+  {
+    ...newsItem,
+    id: "news-2",
+    title: "Oficios como punto de partida",
+    subtitle: "Construir nuevas oportunidades.",
+    bodyHtml: "<p>Un espacio para aprender oficios.</p>",
+    excerpt: "Construir nuevas oportunidades.",
+    publishedAt: "2026-01-10T12:00:00.000Z",
+    category: "Institucional",
+  },
+  {
+    ...newsItem,
+    id: "news-3",
+    title: "Pequeñas acciones que nos acercan",
+    subtitle: "El valor de poner el tiempo al servicio de otros.",
+    bodyHtml: "<p>Pequeñas acciones que transforman.</p>",
+    excerpt: "El valor de poner el tiempo al servicio de otros.",
+    publishedAt: "2026-01-05T12:00:00.000Z",
+    category: "Proyectos",
+  },
+];
 
 const teamMember = {
   id: "team-1",
@@ -257,7 +285,25 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const contactRequests: ContactRequest[] = [];
   const banners = await mockBannersApi(page);
 
-  await page.route("**/news", (route) => fulfillJson(route, [newsItem]));
+  await page.route(/\/news\/[^/]+$/, (route) => {
+    if (options.newsStatus === 404) {
+      return fulfillJson(route, { message: "No encontrado" }, 404);
+    }
+
+    return fulfillJson(route, newsDetail);
+  });
+
+  await page.route(/\/news(?:\?.*)?$/, (route) => {
+    const items = [newsItem, ...relatedNewsItems];
+
+    return fulfillJson(route, {
+      items,
+      total: items.length,
+      page: 1,
+      limit: items.length,
+      totalPages: 1,
+    });
+  });
   await page.route("**/team-members", (route) => fulfillJson(route, [teamMember]));
 
   await page.route(/\/focus-areas$/, (route) =>
