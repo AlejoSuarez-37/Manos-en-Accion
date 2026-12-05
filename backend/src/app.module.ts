@@ -31,6 +31,7 @@ import { ContactModule } from './contact/contact.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { CreateAppSettingsTable1796428800000 } from './migrations/1796428800000-CreateAppSettingsTable.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { DonationsModule } from './donations/donations.module.js';
 
 @Module({
   imports: [
@@ -96,6 +97,7 @@ import { SettingsModule } from './settings/settings.module.js';
     BannersModule,
     ContactModule,
     SettingsModule,
+    DonationsModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
