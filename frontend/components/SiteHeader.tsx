@@ -43,13 +43,13 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        <a
-          href="#"
+        <Link
+          href="/donaciones"
           className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark"
         >
           Quiero donar
           <HeartIcon className="h-4 w-4 text-white" />
-        </a>
+        </Link>
       </div>
     </header>
   );

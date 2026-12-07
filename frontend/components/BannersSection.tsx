@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getBanners, type PublicBanner } from "@/lib/banners";
 
@@ -135,20 +136,20 @@ export default function BannersSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <a
-            href="#"
+          <Link
+            href="/donaciones"
             className="inline-flex items-center gap-2 rounded-full bg-brand-blue px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark"
           >
             Quiero donar
             <HeartIcon className="h-4 w-4 text-white" />
-          </a>
-          <a
-            href="#"
+          </Link>
+          <Link
+            href="/#contacto"
             className="inline-flex items-center gap-2 rounded-full border border-brand-blue px-6 py-3 text-sm font-semibold text-brand-blue transition-colors hover:bg-brand-blue hover:text-white"
           >
             Sumarme
             <ArrowUpRightIcon className="h-4 w-4" />
-          </a>
+          </Link>
         </div>
       </div>
     </section>
