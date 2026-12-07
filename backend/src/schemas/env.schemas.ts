@@ -12,6 +12,38 @@ const folderSchema = z.preprocess(
   z.string().min(1).default('manos-en-accion'),
 );
 
+const optionalEmail = (fallback: string) =>
+  z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.email().default(fallback),
+  );
+
+const optionalUrl = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.url().optional(),
+);
+
+const publicSiteUrlSchema = z
+  .preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url().default('http://localhost:3001'),
+  )
+  .refine(
+    (value) => ['http:', 'https:'].includes(new URL(value).protocol),
+    { message: 'PUBLIC_SITE_URL debe usar el esquema http:// o https://' },
+  );
+
+const settingsEncryptionKeySchema = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64').length === 32, {
+      message:
+        'SETTINGS_ENCRYPTION_KEY debe ser una clave base64 de 32 bytes',
+    })
+    .optional(),
+);
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -31,6 +63,14 @@ export const envSchema = z
     CLOUDINARY_API_KEY: optionalNonEmpty,
     CLOUDINARY_API_SECRET: optionalNonEmpty,
     CLOUDINARY_FOLDER: folderSchema,
+    MAIL_TRANSPORT: z.enum(['file', 'smtp']).default('file'),
+    SMTP_URL: optionalUrl,
+    MAIL_FROM: optionalEmail('no-reply@example.com'),
+    CONTACT_CORPORATE_EMAIL: optionalEmail('info@example.com'),
+    CONTACT_VOLUNTEER_EMAIL: optionalEmail('voluntarios@example.com'),
+    PUBLIC_SITE_URL: publicSiteUrlSchema,
+    SETTINGS_ENCRYPTION_KEY: settingsEncryptionKeySchema,
+    MERCADOPAGO_ACCESS_TOKEN: optionalNonEmpty,
   })
   .passthrough()
   .superRefine((env, context) => {
@@ -70,6 +110,15 @@ export const envSchema = z
           });
         }
       }
+
+      if (!env.SETTINGS_ENCRYPTION_KEY) {
+        context.addIssue({
+          code: 'custom',
+          path: ['SETTINGS_ENCRYPTION_KEY'],
+          message:
+            'SETTINGS_ENCRYPTION_KEY es obligatorio fuera del entorno de pruebas',
+        });
+      }
     }
     if (
       env.NODE_ENV === 'production' &&
@@ -80,6 +129,70 @@ export const envSchema = z
         message: 'SEED_ADMIN_PASSWORD must not be a placeholder in production',
       });
 
+    }
+
+    if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'SMTP_URL es obligatorio cuando MAIL_TRANSPORT es smtp',
+      });
+    }
+
+    if (env.SMTP_URL && !/^smtps?:\/\//.test(env.SMTP_URL)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'SMTP_URL debe usar el esquema smtp:// o smtps://',
+      });
+    }
+
+    if (env.NODE_ENV === 'production') {
+      if (env.MAIL_TRANSPORT !== 'smtp') {
+        context.addIssue({
+          code: 'custom',
+          path: ['MAIL_TRANSPORT'],
+          message: 'MAIL_TRANSPORT debe ser smtp en producción',
+        });
+      }
+
+      for (const name of [
+        'SMTP_URL',
+        'MAIL_FROM',
+        'CONTACT_CORPORATE_EMAIL',
+        'CONTACT_VOLUNTEER_EMAIL',
+      ] as const) {
+        if (!env[name]) {
+          context.addIssue({
+            code: 'custom',
+            path: [name],
+            message: `${name} es obligatorio en producción`,
+          });
+        }
+      }
+
+      for (const name of [
+        'MAIL_FROM',
+        'CONTACT_CORPORATE_EMAIL',
+        'CONTACT_VOLUNTEER_EMAIL',
+      ] as const) {
+        if (/example\.(com|org)|change[-_]?me|placeholder/i.test(env[name])) {
+          context.addIssue({
+            code: 'custom',
+            path: [name],
+            message: `${name} no puede ser un valor de ejemplo en producción`,
+          });
+        }
+      }
+
+      if (/localhost|127\.0\.0\.1|example\./i.test(env.PUBLIC_SITE_URL)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['PUBLIC_SITE_URL'],
+          message:
+            'PUBLIC_SITE_URL no puede apuntar a localhost ni a un valor de ejemplo en producción',
+        });
+      }
     }
   });
 

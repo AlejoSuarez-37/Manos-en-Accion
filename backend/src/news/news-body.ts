@@ -53,3 +53,11 @@ export const hasNewsBodyContent = (html: string): boolean => {
 
   return plainText.replace(/\s+/g, ' ').trim().length > 0;
 };
+
+export const newsExcerpt = (html: string, max = 200): string => {
+  const text = sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} })
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+};

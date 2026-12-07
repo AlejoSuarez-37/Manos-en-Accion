@@ -8,6 +8,11 @@ const subtitleSchema = z.preprocess(
 );
 const bodyHtmlSchema = z.string().trim().min(1).max(50_000);
 const categorySchema = z.enum(newsCategories);
+const searchSchema = z.preprocess(
+  (value) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : value,
+  z.string().trim().min(1).max(100).optional(),
+);
 
 export const createNewsSchema = z.object({
   title: titleSchema,
@@ -29,6 +34,9 @@ export const updateNewsSchema = z
 
 export const listNewsQuerySchema = z.object({
   category: categorySchema.optional(),
+  search: searchSchema,
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(20).optional(),
 });
 
 export const newsIdParamSchema = z.uuid();

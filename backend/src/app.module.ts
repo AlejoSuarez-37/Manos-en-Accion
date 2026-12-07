@@ -25,8 +25,13 @@ import { SponsorsModule } from './sponsors/sponsors.module.js';
 import { CreateNewsTables1795824000000 } from './migrations/1795824000000-CreateNewsTables.js';
 import { NewsModule } from './news/news.module.js';
 import { CreateBannersTable1795737600000 } from './migrations/1795737600000-CreateBannersTable.js';
+import { AddPositionToTeamFocusAreasWorkshops1795910400000 } from './migrations/1795910400000-AddPositionToTeamFocusAreasWorkshops.js';
 import { BannersModule } from './banners/banners.module.js';
-
+import { ContactModule } from './contact/contact.module.js';
+import { MailModule } from './mail/mail.module.js';
+import { CreateAppSettingsTable1796428800000 } from './migrations/1796428800000-CreateAppSettingsTable.js';
+import { SettingsModule } from './settings/settings.module.js';
+import { DonationsModule } from './donations/donations.module.js';
 
 @Module({
   imports: [
@@ -34,6 +39,7 @@ import { BannersModule } from './banners/banners.module.js';
       isGlobal: true,
       validationSchema: envSchema,
     }),
+    MailModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -57,6 +63,8 @@ import { BannersModule } from './banners/banners.module.js';
             CreateSponsorsTable1795651200000,
             CreateNewsTables1795824000000,
             CreateBannersTable1795737600000,
+            AddPositionToTeamFocusAreasWorkshops1795910400000,
+            CreateAppSettingsTable1796428800000,
           ],
           migrationsRun: true,
           dropSchema: isTest,
@@ -87,6 +95,9 @@ import { BannersModule } from './banners/banners.module.js';
     SponsorsModule,
     NewsModule,
     BannersModule,
+    ContactModule,
+    SettingsModule,
+    DonationsModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

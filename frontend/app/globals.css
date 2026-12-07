@@ -2,25 +2,135 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0c2e36;
+  --brand-blue: #0a4e6d;
+  --brand-blue-dark: #073d56;
+  --announce: #e0edf5;
+  --tint: #eef6f8;
+  --muted: #5a6b70;
+  --line: #d6d3ca;
+  --accent: #1f8a8a;
+  --focus-areas: #8ac6d6;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-blue-dark: var(--brand-blue-dark);
+  --color-announce: var(--announce);
+  --color-tint: var(--tint);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-focus-areas: var(--focus-areas);
   --font-sans: var(--font-geist-sans);
+  --font-serif: var(--font-fraunces);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+.news-body {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.news-body > :first-child {
+  margin-top: 0;
+}
+
+.news-body > :last-child {
+  margin-bottom: 0;
+}
+
+.news-body p {
+  margin-top: 1.5rem;
+}
+
+.news-body h2,
+.news-body h3,
+.news-body h4 {
+  color: var(--foreground);
+  font-family: var(--font-fraunces), Georgia, serif;
+  line-height: 1.2;
+}
+
+.news-body h2 {
+  margin-top: 2.5rem;
+  font-size: 1.875rem;
+}
+
+.news-body h3 {
+  margin-top: 2rem;
+  font-size: 1.5rem;
+}
+
+.news-body h4 {
+  margin-top: 1.75rem;
+  font-size: 1.25rem;
+}
+
+.news-body a {
+  color: var(--brand-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.news-body a:hover {
+  color: var(--brand-blue-dark);
+}
+
+.news-body strong,
+.news-body b {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.news-body ul,
+.news-body ol {
+  margin-top: 1.25rem;
+  padding-left: 1.5rem;
+}
+
+.news-body ul {
+  list-style: disc;
+}
+
+.news-body ol {
+  list-style: decimal;
+}
+
+.news-body li + li {
+  margin-top: 0.5rem;
+}
+
+.news-body blockquote {
+  margin-top: 2rem;
+  border-left: 3px solid var(--brand-blue);
+  padding-left: 1rem;
+  font-style: italic;
+}
+
+.news-body hr {
+  margin: 2.5rem 0;
+  border-color: var(--line);
+}
+
+.news-body pre {
+  margin-top: 1.5rem;
+  overflow-x: auto;
+  border-radius: 1rem;
+  background: var(--tint);
+  padding: 1rem;
+}
+
+.news-body code {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.875em;
 }

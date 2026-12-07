@@ -23,11 +23,7 @@ export const SPONSOR_IMAGE_RULE: ImageRule = {
 export const BANNER_IMAGE_RULE: ImageRule = {
   allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
   maxBytes: 5 * 1024 * 1024,
-  width: 1920,
-  height: 600,
   folder: 'banners',
-  crop: 'fill',
-  gravity: 'center',
 };
 
 export const WORKSHOP_IMAGE_RULE: ImageRule = {

@@ -22,12 +22,21 @@ const fileFields = {
   pdf: { type: 'string', format: 'binary' },
 };
 
+const positionField = {
+  position: {
+    type: 'integer',
+    example: 1,
+    description:
+      'Posición del taller dentro de su eje de acción. Se asigna automáticamente al crear.',
+  },
+};
+
 export function ApiFindWorkshops() {
   return applyDecorators(
     ApiOperation({
       summary: 'Listar talleres',
       description:
-        'Devuelve los talleres para la vista pública, opcionalmente filtrados por eje de acción.',
+        'Devuelve los talleres ordenados por position dentro de su eje de acción, opcionalmente filtrados por eje.',
     }),
     ApiQuery({
       name: 'focusAreaId',
@@ -60,7 +69,7 @@ export function ApiCreateWorkshop() {
     ApiOperation({
       summary: 'Crear taller',
       description:
-        'Crea un taller con imagen obligatoria y PDF opcional, asociado a un eje de acción válido.',
+        'Crea un taller con imagen obligatoria y PDF opcional, asociado a un eje de acción válido. La posición se asigna como max(position) + 1 dentro de ese eje.',
     }),
     ApiConsumes('multipart/form-data'),
     ApiBody({
@@ -95,14 +104,14 @@ export function ApiUpdateWorkshop() {
     ApiOperation({
       summary: 'Actualizar taller',
       description:
-        'Actualiza los campos enviados. Reemplaza la imagen o el PDF cuando se adjuntan archivos nuevos.',
+        'Actualiza los campos enviados, incluida la posición dentro de su eje. Reemplaza la imagen o el PDF cuando se adjuntan archivos nuevos.',
     }),
     ApiConsumes('multipart/form-data'),
     ApiBody({
       description: 'Campos a actualizar y, opcionalmente, imagen y PDF nuevos',
       schema: {
         type: 'object',
-        properties: { ...workshopFields, ...fileFields },
+        properties: { ...workshopFields, ...positionField, ...fileFields },
       },
     }),
     ApiResponse({
@@ -155,7 +164,7 @@ export function ApiDeleteWorkshop() {
     ApiOperation({
       summary: 'Eliminar taller',
       description:
-        'Elimina el taller, su imagen y su PDF de Cloudinary. Solo responde 204 si todas las operaciones terminan correctamente.',
+        'Elimina el taller, su imagen y su PDF de Cloudinary. Después decrementa en 1 la posición de los talleres posteriores del mismo eje. Solo responde 204 si todas las operaciones terminan correctamente.',
     }),
     ApiResponse({
       status: 204,

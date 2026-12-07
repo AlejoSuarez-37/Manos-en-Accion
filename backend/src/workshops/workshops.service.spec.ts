@@ -30,6 +30,7 @@ const idTaller = '22222222-2222-2222-2222-222222222222';
 const eje = (): FocusArea =>
   ({
     id: idEje,
+    position: 1,
     name: 'Proyectos Productivos',
     description: null,
     imageKey: 'focus-areas/eje.png',
@@ -40,6 +41,7 @@ const eje = (): FocusArea =>
 const taller = (overrides: Partial<Workshop> = {}): Workshop =>
   ({
     id: idTaller,
+    position: 1,
     title: 'Gastronomía con Propósito',
     description: 'Taller de cocina solidaria',
     imageKey: 'workshops/anterior.png',
@@ -58,6 +60,14 @@ describe('WorkshopsService', () => {
     find: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    createQueryBuilder: ReturnType<typeof vi.fn>;
+  };
+  let updateBuilder: {
+    update: ReturnType<typeof vi.fn>;
+    set: ReturnType<typeof vi.fn>;
+    where: ReturnType<typeof vi.fn>;
+    andWhere: ReturnType<typeof vi.fn>;
+    execute: ReturnType<typeof vi.fn>;
   };
   let focusAreas: { findOneBy: ReturnType<typeof vi.fn> };
   let storage: {
@@ -71,12 +81,20 @@ describe('WorkshopsService', () => {
   let service: WorkshopsService;
 
   beforeEach(() => {
+    updateBuilder = {
+      update: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      andWhere: vi.fn().mockReturnThis(),
+      execute: vi.fn().mockResolvedValue({ affected: 1, raw: [] }),
+    };
     workshops = {
       create: vi.fn((input) => input),
       save: vi.fn(async (input) => input),
       find: vi.fn().mockResolvedValue([]),
       findOne: vi.fn().mockResolvedValue(null),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
+      createQueryBuilder: vi.fn(() => updateBuilder),
     };
     focusAreas = { findOneBy: vi.fn().mockResolvedValue(eje()) };
     storage = {
@@ -127,6 +145,29 @@ describe('WorkshopsService', () => {
     expect(resultado.pdfName).toBe('programa.pdf');
     expect(resultado).not.toHaveProperty('imageKey');
     expect(resultado).not.toHaveProperty('pdfKey');
+  });
+
+  it('asigna la posición siguiente dentro del mismo eje', async () => {
+    workshops.find.mockResolvedValue([taller({ position: 2 })]);
+
+    await service.create(
+      {
+        title: 'Gastronomía con Propósito',
+        description: 'Taller de cocina solidaria',
+        focusAreaId: idEje,
+        pdfName: undefined,
+      },
+      imagen(),
+    );
+
+    expect(workshops.find).toHaveBeenCalledWith({
+      where: { focusArea: { id: idEje } },
+      order: { position: 'DESC' },
+      take: 1,
+    });
+    expect(workshops.create).toHaveBeenCalledWith(
+      expect.objectContaining({ position: 3 }),
+    );
   });
 
   it('permite crear un taller sin PDF', async () => {
@@ -216,6 +257,17 @@ describe('WorkshopsService', () => {
     expect(resultado.pdfUrl).toContain('workshops/pdfs/nuevo.pdf');
   });
 
+  it('actualiza la posición del taller dentro de su eje', async () => {
+    workshops.findOne.mockResolvedValue(taller());
+
+    const resultado = await service.update(idTaller, { position: 4 });
+
+    expect(workshops.save).toHaveBeenCalledWith(
+      expect.objectContaining({ position: 4 }),
+    );
+    expect(resultado.position).toBe(4);
+  });
+
   it('elimina el taller con su imagen y su PDF', async () => {
     workshops.findOne.mockResolvedValue(taller());
 
@@ -229,6 +281,30 @@ describe('WorkshopsService', () => {
       'raw',
     );
     expect(workshops.delete).toHaveBeenCalledWith({ id: idTaller });
+  });
+
+  it('decrementa solo las posiciones posteriores del mismo eje', async () => {
+    workshops.findOne.mockResolvedValue(taller({ position: 2 }));
+
+    await service.remove(idTaller);
+
+    expect(workshops.createQueryBuilder).toHaveBeenCalledTimes(1);
+    expect(updateBuilder.update).toHaveBeenCalledWith(Workshop);
+    const values = updateBuilder.set.mock.calls[0][0] as {
+      position: () => string;
+    };
+    expect(values.position()).toBe('position - 1');
+    expect(updateBuilder.where).toHaveBeenCalledWith(
+      'position > :deletedPosition',
+      { deletedPosition: 2 },
+    );
+    expect(updateBuilder.andWhere).toHaveBeenCalledWith(
+      'focus_area_id = :focusAreaId',
+      { focusAreaId: idEje },
+    );
+    expect(updateBuilder.execute.mock.invocationCallOrder[0]).toBeGreaterThan(
+      workshops.delete.mock.invocationCallOrder[0],
+    );
   });
 
   it('desvincula el PDF sin borrar el taller', async () => {
@@ -251,7 +327,10 @@ describe('WorkshopsService', () => {
     const resultado = await service.findAll(idEje);
 
     expect(workshops.find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { focusArea: { id: idEje } } }),
+      expect.objectContaining({
+        where: { focusArea: { id: idEje } },
+        order: { position: 'ASC', createdAt: 'ASC' },
+      }),
     );
     expect(resultado[0].focusAreaId).toBe(idEje);
   });

@@ -18,12 +18,21 @@ const imageField = {
   image: { type: 'string', format: 'binary' },
 };
 
+const positionField = {
+  position: {
+    type: 'integer',
+    example: 2,
+    description:
+      'Posición del eje en el listado. Se asigna automáticamente al crear.',
+  },
+};
+
 export function ApiFindFocusAreas() {
   return applyDecorators(
     ApiOperation({
       summary: 'Listar ejes de acción',
       description:
-        'Devuelve los ejes de acción con sus talleres agrupados para la vista pública.',
+        'Devuelve los ejes de acción ordenados por position, con sus talleres agrupados y ordenados por position.',
     }),
     ApiResponse({ status: 200, description: 'Ejes obtenidos correctamente' }),
   );
@@ -46,7 +55,7 @@ export function ApiCreateFocusArea() {
     ApiOperation({
       summary: 'Crear eje de acción',
       description:
-        'Crea un eje con nombre, descripción opcional e imagen. La imagen se guarda en Cloudinary y en PostgreSQL solo su clave.',
+        'Crea un eje con nombre, descripción opcional e imagen. La posición se asigna como max(position) + 1. La imagen se guarda en Cloudinary y en PostgreSQL solo su clave.',
     }),
     ApiConsumes('multipart/form-data'),
     ApiBody({
@@ -77,14 +86,14 @@ export function ApiUpdateFocusArea() {
     ApiOperation({
       summary: 'Actualizar eje de acción',
       description:
-        'Actualiza los campos enviados. Si se adjunta una nueva imagen, se reemplaza la anterior.',
+        'Actualiza los campos enviados, incluida la posición. Si se adjunta una nueva imagen, se reemplaza la anterior.',
     }),
     ApiConsumes('multipart/form-data'),
     ApiBody({
       description: 'Campos a actualizar y, opcionalmente, una nueva imagen',
       schema: {
         type: 'object',
-        properties: { ...focusAreaFields, ...imageField },
+        properties: { ...focusAreaFields, ...positionField, ...imageField },
       },
     }),
     ApiResponse({ status: 200, description: 'Eje actualizado correctamente' }),
@@ -108,7 +117,7 @@ export function ApiDeleteFocusArea() {
     ApiOperation({
       summary: 'Eliminar eje de acción',
       description:
-        'Elimina el eje y su imagen de Cloudinary. Falla con 409 si todavía tiene talleres asociados.',
+        'Elimina el eje y su imagen de Cloudinary. Falla con 409 si todavía tiene talleres asociados. Después decrementa en 1 la posición de los ejes posteriores.',
     }),
     ApiResponse({
       status: 204,

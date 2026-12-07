@@ -67,3 +67,22 @@ export interface PublicNews {
   authorId: string | null;
   imageUrl: string;
 }
+
+export interface PublicNewsListItem {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  excerpt: string;
+  publishedAt: string;
+  category: NewsCategory;
+  authorId: string | null;
+  imageUrl: string;
+}
+
+export interface PaginatedNews {
+  items: PublicNewsListItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}

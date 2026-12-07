@@ -63,12 +63,12 @@ describe('reglas de imágenes', () => {
     ]);
   });
 
-  it('define la regla de banner en 1920x600, recorte central y hasta 5 MiB', () => {
-    expect(BANNER_IMAGE_RULE.width).toBe(1920);
-    expect(BANNER_IMAGE_RULE.height).toBe(600);
+  it('define la regla de banner sin recorte y hasta 5 MiB', () => {
+    expect(BANNER_IMAGE_RULE.width).toBeUndefined();
+    expect(BANNER_IMAGE_RULE.height).toBeUndefined();
     expect(BANNER_IMAGE_RULE.folder).toBe('banners');
-    expect(BANNER_IMAGE_RULE.crop).toBe('fill');
-    expect(BANNER_IMAGE_RULE.gravity).toBe('center');
+    expect(BANNER_IMAGE_RULE.crop).toBeUndefined();
+    expect(BANNER_IMAGE_RULE.gravity).toBeUndefined();
     expect(BANNER_IMAGE_RULE.maxBytes).toBe(5 * 1024 * 1024);
     expect(BANNER_IMAGE_RULE.allowedMimes).toEqual([
       'image/jpeg',

@@ -14,6 +14,9 @@ export class Workshop {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ type: 'int' })
+  position: number;
+
   @Column({ length: 200 })
   title: string;
 
@@ -42,6 +45,7 @@ export class Workshop {
 
 export interface PublicWorkshop {
   id: string;
+  position: number;
   title: string;
   description: string;
   imageUrl: string;

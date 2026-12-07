@@ -127,6 +127,42 @@ describe('Team members (e2e)', () => {
     expect(members.body[0]).not.toHaveProperty('imageKey');
   });
 
+  it('asigna posiciones consecutivas, permite reordenar y las compacta al eliminar', async () => {
+    const admin = await signIn(adminEmail, adminPassword);
+    const first = await createMember(admin, {
+      name: 'Primero',
+      role: 'Rol',
+      file: png(),
+    }).expect(201);
+    const second = await createMember(admin, {
+      name: 'Segundo',
+      role: 'Rol',
+      file: png(),
+    }).expect(201);
+    const third = await createMember(admin, {
+      name: 'Tercero',
+      role: 'Rol',
+      file: png(),
+    }).expect(201);
+
+    expect([first, second, third].map((item) => item.body.position)).toEqual([
+      1, 2, 3,
+    ]);
+
+    const reordered = await admin
+      .patch(`/team-members/${first.body.id}`)
+      .field('position', '5')
+      .expect(200);
+    expect(reordered.body.position).toBe(5);
+
+    await admin.delete(`/team-members/${second.body.id}`).expect(204);
+
+    const list = await request(server).get('/team-members').expect(200);
+    expect(
+      list.body.map((member: { position: number }) => member.position),
+    ).toEqual([2, 4]);
+  });
+
   it('exige sesión y permite editar a administradores y editores', async () => {
     await request(server).get(`/team-members/${unknownId}`).expect(401);
     await createMember(request.agent(server), { file: png() }).expect(401);

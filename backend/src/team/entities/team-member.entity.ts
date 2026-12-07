@@ -11,6 +11,9 @@ export class TeamMember {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ type: 'int' })
+  position: number;
+
   @Column()
   name: string;
 
@@ -32,6 +35,7 @@ export class TeamMember {
 
 export interface PublicTeamMember {
   id: string;
+  position: number;
   name: string;
   role: string;
   bio: string | null;
