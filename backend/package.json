@@ -34,6 +34,7 @@
     "@nestjs/throttler": "^6.8.0",
     "@nestjs/typeorm": "^12.0.3",
     "cloudinary": "^2.11.0",
+    "mercadopago": "^3.7.0",
     "nodemailer": "^8.0.11",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

@@ -29,6 +29,9 @@ import { AddPositionToTeamFocusAreasWorkshops1795910400000 } from './migrations/
 import { BannersModule } from './banners/banners.module.js';
 import { ContactModule } from './contact/contact.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { CreateAppSettingsTable1796428800000 } from './migrations/1796428800000-CreateAppSettingsTable.js';
+import { SettingsModule } from './settings/settings.module.js';
+import { DonationsModule } from './donations/donations.module.js';
 
 @Module({
   imports: [
@@ -61,6 +64,7 @@ import { MailModule } from './mail/mail.module.js';
             CreateNewsTables1795824000000,
             CreateBannersTable1795737600000,
             AddPositionToTeamFocusAreasWorkshops1795910400000,
+            CreateAppSettingsTable1796428800000,
           ],
           migrationsRun: true,
           dropSchema: isTest,
@@ -92,6 +96,8 @@ import { MailModule } from './mail/mail.module.js';
     NewsModule,
     BannersModule,
     ContactModule,
+    SettingsModule,
+    DonationsModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

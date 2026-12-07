@@ -23,6 +23,27 @@ const optionalUrl = z.preprocess(
   z.url().optional(),
 );
 
+const publicSiteUrlSchema = z
+  .preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url().default('http://localhost:3001'),
+  )
+  .refine(
+    (value) => ['http:', 'https:'].includes(new URL(value).protocol),
+    { message: 'PUBLIC_SITE_URL debe usar el esquema http:// o https://' },
+  );
+
+const settingsEncryptionKeySchema = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64').length === 32, {
+      message:
+        'SETTINGS_ENCRYPTION_KEY debe ser una clave base64 de 32 bytes',
+    })
+    .optional(),
+);
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -47,6 +68,9 @@ export const envSchema = z
     MAIL_FROM: optionalEmail('no-reply@example.com'),
     CONTACT_CORPORATE_EMAIL: optionalEmail('info@example.com'),
     CONTACT_VOLUNTEER_EMAIL: optionalEmail('voluntarios@example.com'),
+    PUBLIC_SITE_URL: publicSiteUrlSchema,
+    SETTINGS_ENCRYPTION_KEY: settingsEncryptionKeySchema,
+    MERCADOPAGO_ACCESS_TOKEN: optionalNonEmpty,
   })
   .passthrough()
   .superRefine((env, context) => {
@@ -85,6 +109,15 @@ export const envSchema = z
             message: `${name} es obligatorio fuera del entorno de pruebas`,
           });
         }
+      }
+
+      if (!env.SETTINGS_ENCRYPTION_KEY) {
+        context.addIssue({
+          code: 'custom',
+          path: ['SETTINGS_ENCRYPTION_KEY'],
+          message:
+            'SETTINGS_ENCRYPTION_KEY es obligatorio fuera del entorno de pruebas',
+        });
       }
     }
     if (
@@ -150,6 +183,15 @@ export const envSchema = z
             message: `${name} no puede ser un valor de ejemplo en producción`,
           });
         }
+      }
+
+      if (/localhost|127\.0\.0\.1|example\./i.test(env.PUBLIC_SITE_URL)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['PUBLIC_SITE_URL'],
+          message:
+            'PUBLIC_SITE_URL no puede apuntar a localhost ni a un valor de ejemplo en producción',
+        });
       }
     }
   });
