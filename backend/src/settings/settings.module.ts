@@ -3,10 +3,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppSetting } from './entities/app-setting.entity.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsService } from './settings.service.js';
+import { SiteSettingsController } from './site-settings.controller.js';
 
 @Module({
     imports: [TypeOrmModule.forFeature([AppSetting])],
-    controllers: [SettingsController],
+    controllers: [SettingsController, SiteSettingsController],
     providers: [SettingsService],
     exports: [SettingsService],
 })
