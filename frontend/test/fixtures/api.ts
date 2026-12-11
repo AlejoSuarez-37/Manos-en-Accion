@@ -64,7 +64,7 @@ const newsSeed: MockNews = {
   bodyHtml:
     "<p>Una jornada para compartir.</p><h2>Aprender haciendo</h2><p>Cada persona pudo aportar algo de su experiencia.</p>",
   publishedAt: "2026-01-15T12:00:00.000Z",
-  category: "Institucional",
+  category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
@@ -76,7 +76,7 @@ const relatedNewsSeeds: MockNews[] = [
     subtitle: "Construir nuevas oportunidades.",
     bodyHtml: "<p>Un espacio para aprender oficios.</p>",
     publishedAt: "2026-01-10T12:00:00.000Z",
-    category: "Institucional",
+    category: "Eventos",
     authorId: null,
     imageUrl: "/logo.jpg",
   },
@@ -86,7 +86,7 @@ const relatedNewsSeeds: MockNews[] = [
     subtitle: "El valor de poner el tiempo al servicio de otros.",
     bodyHtml: "<p>Pequeñas acciones que transforman.</p>",
     publishedAt: "2026-01-05T12:00:00.000Z",
-    category: "Proyectos",
+    category: "Gastronomía con Propósito",
     authorId: null,
     imageUrl: "/logo.jpg",
   },
@@ -261,7 +261,7 @@ async function mockNewsApi(
           subtitle: readFormValue(route, "subtitle") || null,
           bodyHtml: readFormValue(route, "bodyHtml") ?? "",
           publishedAt: new Date().toISOString(),
-          category: readFormValue(route, "category") ?? "General",
+          category: readFormValue(route, "category") ?? "Eventos",
           authorId: null,
           imageUrl: "/logo.jpg",
         };

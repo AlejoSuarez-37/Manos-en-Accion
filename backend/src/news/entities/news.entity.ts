@@ -10,11 +10,13 @@ import {
 import { User } from '../../users/entities/user.entity.js';
 
 export const newsCategories = [
-  'Institucional',
-  'Actividades',
+  'Actividades Río Luján',
+  'Actividades Luchetti',
   'Voluntariado',
-  'Proyectos',
-  'General',
+  'Gastronomía con Propósito',
+  'Eventos',
+  'Donaciones',
+  'Peluquería Social',
 ] as const;
 
 export type NewsCategory = (typeof newsCategories)[number];

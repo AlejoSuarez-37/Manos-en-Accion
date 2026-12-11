@@ -9,7 +9,7 @@ const news: PublicNewsListItem = {
   subtitle: null,
   excerpt: "Resumen de la noticia.",
   publishedAt: "2026-01-15T12:00:00.000Z",
-  category: "Institucional",
+  category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
@@ -19,7 +19,7 @@ describe("NewsCard", () => {
     render(<NewsCard news={news} />);
 
     expect(screen.getByRole("heading", { name: "Nueva jornada solidaria" })).toBeInTheDocument();
-    expect(screen.getByText("Institucional")).toBeInTheDocument();
+    expect(screen.getByText("Eventos")).toBeInTheDocument();
     expect(screen.getByText("Resumen de la noticia.")).toBeInTheDocument();
   });
 

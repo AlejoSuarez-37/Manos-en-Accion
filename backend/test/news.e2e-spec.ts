@@ -26,7 +26,7 @@ describe('News (e2e)', () => {
   const datos = {
     title: 'Noticia institucional',
     bodyHtml: '<p>Cuerpo de la noticia</p>',
-    category: 'Institucional' as NewsCategory,
+    category: 'Eventos' as NewsCategory,
   };
 
   const esperarFechaAutomatica = (
@@ -142,7 +142,7 @@ describe('News (e2e)', () => {
     await createNews(admin, {
       ...datos,
       title: 'Segunda',
-      category: 'Proyectos',
+      category: 'Gastronomía con Propósito',
       file: png(),
     }).expect(201);
 
@@ -152,12 +152,12 @@ describe('News (e2e)', () => {
     ).toEqual(['Segunda', 'Primera']);
 
     const proyectos = await request(server)
-      .get('/news?category=Proyectos')
+      .get('/news?category=Gastronomía con Propósito')
       .expect(200);
     expect(proyectos.body.items).toHaveLength(1);
     expect(proyectos.body.items[0]).toMatchObject({
       title: 'Segunda',
-      category: 'Proyectos',
+      category: 'Gastronomía con Propósito',
     });
     expect(proyectos.body.items[0]).not.toHaveProperty('imageKey');
     expect(proyectos.body.items[0]).not.toHaveProperty('bodyHtml');
@@ -192,7 +192,7 @@ describe('News (e2e)', () => {
     await createNews(admin, {
       ...datos,
       title: 'Feria de libros',
-      category: 'Actividades',
+      category: 'Actividades Río Luján',
       file: png(),
     }).expect(201);
 
@@ -306,7 +306,7 @@ describe('News (e2e)', () => {
       title: 'Noticia institucional',
       subtitle: null,
       bodyHtml: '<p>Hola</p>',
-      category: 'Institucional',
+      category: 'Eventos',
     });
     esperarFechaAutomatica(preview.body.publishedAt, antes, despues);
     expect(uploadMock).not.toHaveBeenCalled();
@@ -331,7 +331,7 @@ describe('News (e2e)', () => {
       title: 'Noticia institucional',
       subtitle: 'Subtítulo',
       bodyHtml: '<p>Institucional</p>',
-      category: 'Institucional',
+      category: 'Eventos',
       authorId: yo.body.id,
     });
     esperarFechaAutomatica(creada.body.publishedAt, antes, despues);

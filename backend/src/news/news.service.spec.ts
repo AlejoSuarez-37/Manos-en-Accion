@@ -29,7 +29,7 @@ const crear = () => ({
   title: 'Título',
   subtitle: undefined,
   bodyHtml: '<p>Cuerpo</p>',
-  category: 'General' as const,
+  category: 'Eventos' as const,
 });
 
 const noticia = (overrides: Partial<News> = {}): News =>
@@ -39,7 +39,7 @@ const noticia = (overrides: Partial<News> = {}): News =>
     subtitle: null,
     bodyHtml: '<p>Cuerpo</p>',
     publishedAt: new Date('2026-11-28T10:00:00.000Z'),
-    category: 'General',
+    category: 'Eventos',
     author: { id: 'autor-1' } as unknown as User,
     imageKey: 'news/anterior.png',
     createdAt: new Date(),
@@ -135,7 +135,7 @@ describe('NewsService', () => {
       subtitle: null,
       bodyHtml: '<p>Hola</p>',
       publishedAt: '2026-11-28T10:00:00.000Z',
-      category: 'General',
+      category: 'Eventos',
     });
     expect(storage.uploadImage).not.toHaveBeenCalled();
     expect(newsRepo.save).not.toHaveBeenCalled();
@@ -171,21 +171,21 @@ describe('NewsService', () => {
 
   it('lista filtrando por categoría y ordenado por fecha de publicación', async () => {
     newsRepo.findAndCount.mockResolvedValueOnce([
-      [noticia({ category: 'Proyectos', imageKey: 'news/proyecto.png' })],
+      [noticia({ category: 'Gastronomía con Propósito', imageKey: 'news/proyecto.png' })],
       1,
     ]);
 
-    const result = await service.findAll({ category: 'Proyectos' });
+    const result = await service.findAll({ category: 'Gastronomía con Propósito' });
 
     expect(newsRepo.findAndCount).toHaveBeenCalledWith({
-      where: { category: 'Proyectos' },
+      where: { category: 'Gastronomía con Propósito' },
       relations: { author: true },
       order: { publishedAt: 'DESC', id: 'DESC' },
       skip: 0,
       take: 10,
     });
     expect(result.items[0]).toMatchObject({
-      category: 'Proyectos',
+      category: 'Gastronomía con Propósito',
       imageUrl: 'https://cdn/news/proyecto.png',
     });
     expect(result.items[0]).not.toHaveProperty('bodyHtml');
@@ -232,12 +232,12 @@ describe('NewsService', () => {
   });
 
   it('combina búsqueda y categoría en todas las condiciones', async () => {
-    await service.findAll({ search: 'huerta', category: 'Proyectos' });
+    await service.findAll({ search: 'huerta', category: 'Gastronomía con Propósito' });
 
     expect(newsRepo.findAndCount).toHaveBeenCalledWith({
       where: [
-        { category: 'Proyectos', title: ILike('%huerta%') },
-        { category: 'Proyectos', subtitle: ILike('%huerta%') },
+        { category: 'Gastronomía con Propósito', title: ILike('%huerta%') },
+        { category: 'Gastronomía con Propósito', subtitle: ILike('%huerta%') },
       ],
       relations: { author: true },
       order: { publishedAt: 'DESC', id: 'DESC' },
@@ -289,7 +289,7 @@ describe('NewsService', () => {
     await service.update(idNoticia, {
       title: 'Nuevo título',
       subtitle: '',
-      category: 'Proyectos',
+      category: 'Gastronomía con Propósito',
     });
 
     expect(storage.uploadImage).not.toHaveBeenCalled();
@@ -298,7 +298,7 @@ describe('NewsService', () => {
       expect.objectContaining({
         title: 'Nuevo título',
         subtitle: null,
-        category: 'Proyectos',
+        category: 'Gastronomía con Propósito',
         imageKey: 'news/anterior.png',
         publishedAt: new Date('2026-11-28T10:00:00.000Z'),
       }),
@@ -350,7 +350,7 @@ describe('esquemas de noticias', () => {
   const validInput = {
     title: '  Nueva noticia  ',
     bodyHtml: '<p>Cuerpo</p>',
-    category: 'Institucional',
+    category: 'Eventos',
   };
 
   it('parsea una noticia válida sin exigir fecha', () => {
@@ -400,15 +400,15 @@ describe('esquemas de noticias', () => {
 
     const parsed = updateNewsSchema.parse({
       subtitle: '',
-      category: 'Proyectos',
+      category: 'Gastronomía con Propósito',
     });
     expect(parsed.subtitle).toBeNull();
-    expect(parsed.category).toBe('Proyectos');
+    expect(parsed.category).toBe('Gastronomía con Propósito');
   });
 
   it('valida el filtro por categoría del listado', () => {
-    expect(listNewsQuerySchema.parse({ category: 'Actividades' })).toEqual({
-      category: 'Actividades',
+    expect(listNewsQuerySchema.parse({ category: 'Actividades Río Luján' })).toEqual({
+      category: 'Actividades Río Luján',
     });
     expect(listNewsQuerySchema.parse({})).toEqual({});
     expect(
@@ -473,7 +473,7 @@ describe('mapper de noticias', () => {
       subtitle: undefined,
       bodyHtml: '<p>Cuerpo</p>',
       publishedAt: new Date('2026-11-28T10:00:00.000Z'),
-      category: 'General',
+      category: 'Eventos',
       author,
       imageKey: 'news/portada',
     }) as unknown as News;
@@ -490,7 +490,7 @@ describe('mapper de noticias', () => {
       subtitle: null,
       bodyHtml: '<p>Cuerpo</p>',
       publishedAt: '2026-11-28T10:00:00.000Z',
-      category: 'General',
+      category: 'Eventos',
       authorId: 'autor-1',
       imageUrl: 'https://cdn.test/news/portada.png',
     });
