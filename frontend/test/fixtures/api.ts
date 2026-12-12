@@ -110,6 +110,101 @@ const teamMemberSeed: MockTeamMember = {
   imageUrl: "/logo.jpg",
 };
 
+type MockSponsor = {
+  id: string;
+  name: string;
+  category: "corporate_support" | "friend_organizations";
+  websiteUrl: string | null;
+  imageUrl: string;
+};
+
+const sponsorsSeed: MockSponsor[] = [
+  {
+    id: "sponsor-1",
+    name: "NORTE",
+    category: "corporate_support",
+    websiteUrl: "https://example.com/norte",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-2",
+    name: "Ladera",
+    category: "corporate_support",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-3",
+    name: "TRAMA",
+    category: "corporate_support",
+    websiteUrl: "https://example.com/trama",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-4",
+    name: "modo sur",
+    category: "corporate_support",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-5",
+    name: "Altamar",
+    category: "corporate_support",
+    websiteUrl: "https://example.com/altamar",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-6",
+    name: "Cauce",
+    category: "corporate_support",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-7",
+    name: "Red Puentes",
+    category: "friend_organizations",
+    websiteUrl: "https://example.com/red-puentes",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-8",
+    name: "RAÍZ",
+    category: "friend_organizations",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-9",
+    name: "Horizonte",
+    category: "friend_organizations",
+    websiteUrl: "https://example.com/horizonte",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-10",
+    name: "Red Abierta",
+    category: "friend_organizations",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-11",
+    name: "Territorio",
+    category: "friend_organizations",
+    websiteUrl: "https://example.com/territorio",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-12",
+    name: "Encuentro",
+    category: "friend_organizations",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+];
+
 const authUser: AuthUser = {
   id: "user-1",
   email: "admin@example.com",
@@ -804,6 +899,33 @@ async function mockTeamMembersApi(page: Page) {
   return { members };
 }
 
+async function mockSponsorsApi(page: Page) {
+  const sponsors: MockSponsor[] = sponsorsSeed.map((item) => ({ ...item }));
+
+  await page.route(
+    (url) => url.pathname === "/sponsors",
+    async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const category = new URL(route.request().url()).searchParams.get(
+        "category",
+      );
+
+      await fulfillJson(
+        route,
+        category
+          ? sponsors.filter((item) => item.category === category)
+          : sponsors,
+      );
+    },
+  );
+
+  return { sponsors };
+}
+
 export async function mockAuthApi(
   page: Page,
   options: MockAuthOptions = {},
@@ -873,6 +995,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const news = await mockNewsApi(page, options);
   const focusAreas = await mockFocusAreasApi(page, options);
   const team = await mockTeamMembersApi(page);
+  const sponsors = await mockSponsorsApi(page);
 
   await page.route("**/api/contact/corporate", async (route) => {
     if (route.request().method() === "OPTIONS") {
@@ -900,5 +1023,6 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     news: news.news,
     focusAreas: focusAreas.areas,
     teamMembers: team.members,
+    sponsors: sponsors.sponsors,
   };
 }
