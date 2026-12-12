@@ -9,7 +9,7 @@ test("muestra el detalle de la noticia y las relacionadas", async ({ page }) => 
     page.getByRole("heading", { level: 1, name: "Nueva jornada solidaria" }),
   ).toBeVisible();
   await expect(page.getByText("Un encuentro para compartir.")).toBeVisible();
-  await expect(page.getByText("Institucional").first()).toBeVisible();
+  await expect(page.getByText("Eventos").first()).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 2, name: "Aprender haciendo" }),
   ).toBeVisible();

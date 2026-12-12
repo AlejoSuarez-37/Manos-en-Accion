@@ -17,7 +17,7 @@ const news: PublicNews = {
   subtitle: "Un encuentro para compartir.",
   bodyHtml: "<p>Una jornada para compartir.</p>",
   publishedAt: "2026-01-15T12:00:00.000Z",
-  category: "Institucional",
+  category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
@@ -66,14 +66,14 @@ describe("news", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await getNews({ page: 2, limit: 20, category: "Proyectos" });
+    await getNews({ page: 2, limit: 20, category: "Donaciones" });
 
     const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
 
     expect(url).toContain("/news?");
     expect(url).toContain("page=2");
     expect(url).toContain("limit=20");
-    expect(url).toContain("category=Proyectos");
+    expect(url).toContain("category=Donaciones");
   });
 
   it("consulta el detalle de la noticia por id", async () => {
@@ -122,8 +122,8 @@ describe("news", () => {
 
   it("prioriza las noticias de la misma categoría", async () => {
     const sameCategory = [
-      { ...relatedNews[0], category: "Institucional" as const },
-      { ...relatedNews[1], category: "Institucional" as const },
+      { ...relatedNews[0], category: "Eventos" as const },
+      { ...relatedNews[1], category: "Eventos" as const },
     ];
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse({
@@ -137,14 +137,14 @@ describe("news", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      getRelatedNews("news-1", "Institucional", 2),
+      getRelatedNews("news-1", "Eventos", 2),
     ).resolves.toEqual(sameCategory);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
 
-    expect(url).toMatch(/\/news\?category=Institucional&limit=3$/);
+    expect(url).toMatch(/\/news\?category=Eventos&limit=3$/);
   });
 
   it("completa con las últimas noticias si no alcanzan las de la categoría", async () => {
@@ -171,13 +171,13 @@ describe("news", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      getRelatedNews("news-1", "Institucional", 2),
+      getRelatedNews("news-1", "Eventos", 2),
     ).resolves.toEqual(relatedNews);
 
     const [firstUrl] = fetchMock.mock.calls[0] as [string, RequestInit];
     const [secondUrl] = fetchMock.mock.calls[1] as [string, RequestInit];
 
-    expect(firstUrl).toMatch(/\/news\?category=Institucional&limit=3$/);
+    expect(firstUrl).toMatch(/\/news\?category=Eventos&limit=3$/);
     expect(secondUrl).toMatch(/\/news\?limit=4$/);
   });
 
@@ -189,7 +189,7 @@ describe("news", () => {
       title: "Noticia de ejemplo",
       subtitle: "Un subtítulo",
       bodyHtml: "<p>Cuerpo de la noticia</p>",
-      category: "Institucional",
+      category: "Eventos",
     };
 
     await expect(createNews(input, file)).resolves.toEqual(news);
@@ -204,7 +204,7 @@ describe("news", () => {
     expect((init.body as FormData).get("bodyHtml")).toBe(
       "<p>Cuerpo de la noticia</p>",
     );
-    expect((init.body as FormData).get("category")).toBe("Institucional");
+    expect((init.body as FormData).get("category")).toBe("Eventos");
     expect((init.body as FormData).get("image")).toBe(file);
   });
 
@@ -218,7 +218,7 @@ describe("news", () => {
         title: "Sin subtítulo",
         subtitle: null,
         bodyHtml: "<p>Cuerpo</p>",
-        category: "General",
+        category: "Eventos",
       },
       file,
     );

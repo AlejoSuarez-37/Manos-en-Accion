@@ -46,7 +46,7 @@ export default function NewsEditor({
   const [title, setTitle] = useState(news?.title ?? "");
   const [subtitle, setSubtitle] = useState(news?.subtitle ?? "");
   const [category, setCategory] = useState<NewsCategory>(
-    news?.category ?? "General",
+    news?.category ?? "Eventos",
   );
   const [bodyHtml, setBodyHtml] = useState(news?.bodyHtml ?? "");
   const [file, setFile] = useState<File | null>(null);
@@ -154,7 +154,7 @@ export default function NewsEditor({
   function resetForm() {
     setTitle("");
     setSubtitle("");
-    setCategory("General");
+    setCategory("Eventos");
     setBodyHtml("");
     clearFile();
   }
