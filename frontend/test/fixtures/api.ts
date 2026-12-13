@@ -901,11 +901,14 @@ async function mockTeamMembersApi(page: Page) {
 
 async function mockSponsorsApi(page: Page) {
   const sponsors: MockSponsor[] = sponsorsSeed.map((item) => ({ ...item }));
+  let sequence = sponsors.length;
 
   await page.route(
     (url) => url.pathname === "/sponsors",
     async (route) => {
-      if (route.request().method() === "OPTIONS") {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
         await route.fulfill({ status: 204, headers: corsHeaders });
         return;
       }
@@ -914,12 +917,83 @@ async function mockSponsorsApi(page: Page) {
         "category",
       );
 
+      if (method === "POST") {
+        const categoryValue = readFormValue(route, "category");
+
+        sequence += 1;
+        const created: MockSponsor = {
+          id: `sponsor-${sequence}`,
+          name: readFormValue(route, "name") ?? "Marca sin nombre",
+          category:
+            categoryValue === "friend_organizations"
+              ? "friend_organizations"
+              : "corporate_support",
+          websiteUrl: readFormValue(route, "websiteUrl") || null,
+          imageUrl: "/logo.jpg",
+        };
+
+        sponsors.unshift(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
       await fulfillJson(
         route,
         category
           ? sponsors.filter((item) => item.category === category)
           : sponsors,
       );
+    },
+  );
+
+  await page.route(
+    (url) => /^\/sponsors\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").pop() ?? "",
+      );
+      const current = sponsors.find((item) => item.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "sponsor not found" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const name = readFormValue(route, "name");
+        const category = readFormValue(route, "category");
+        const websiteUrl = readFormValue(route, "websiteUrl");
+
+        if (name !== null) current.name = name;
+        if (
+          category === "corporate_support" ||
+          category === "friend_organizations"
+        ) {
+          current.category = category;
+        }
+        if (websiteUrl !== null) {
+          current.websiteUrl = websiteUrl === "" ? null : websiteUrl;
+        }
+        if (hasFilePart(route, "image")) current.imageUrl = "/logo.jpg";
+
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        sponsors.splice(sponsors.indexOf(current), 1);
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
     },
   );
 
