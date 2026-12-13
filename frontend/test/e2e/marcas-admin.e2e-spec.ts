@@ -6,15 +6,16 @@ const logoBuffer = Buffer.from(
   "base64",
 );
 
-test("crea, edita y elimina marcas desde el panel de banners", async ({
+test("crea, edita y elimina marcas desde el panel dedicado", async ({
   page,
 }) => {
   await mockApi(page);
   await mockAuthApi(page, { authenticated: true });
   await page.goto("/admin/banners");
 
-  await page.getByRole("tab", { name: "Marcas" }).click();
+  await page.getByRole("link", { name: "Marcas y Patrocinadores" }).click();
 
+  await expect(page).toHaveURL(/\/admin\/marcas$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Marcas y patrocinadores" }),
   ).toBeVisible();
@@ -40,6 +41,9 @@ test("crea, edita y elimina marcas desde el panel de banners", async ({
   await expect(
     page.getByRole("button", { name: "Seleccionar marca Marca Nueva" }),
   ).toBeVisible();
+  await expect(page.getByLabel("Categoría")).toHaveValue(
+    "friend_organizations",
+  );
 
   await page
     .getByRole("button", { name: "Seleccionar marca Marca Nueva" })
@@ -74,7 +78,9 @@ test("crea, edita y elimina marcas desde el panel de banners", async ({
   ).toHaveCount(0);
 });
 
-test("la pestaña Banners sigue siendo la vista inicial", async ({ page }) => {
+test("el panel de banners ya no muestra el selector de marcas", async ({
+  page,
+}) => {
   await mockApi(page);
   await mockAuthApi(page, { authenticated: true });
   await page.goto("/admin/banners");
@@ -85,7 +91,8 @@ test("la pestaña Banners sigue siendo la vista inicial", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Seleccionar banner 1" }),
   ).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(
-    page.getByRole("tab", { name: "Banners" }),
-  ).toHaveAttribute("aria-selected", "true");
+    page.getByRole("heading", { level: 1, name: "Marcas y patrocinadores" }),
+  ).toHaveCount(0);
 });

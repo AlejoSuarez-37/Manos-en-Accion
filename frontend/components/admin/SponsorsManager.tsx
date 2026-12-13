@@ -164,7 +164,6 @@ export default function SponsorsManager() {
 
   function resetForm() {
     setName("");
-    setCategory("corporate_support");
     setWebsiteUrl("");
     setEditingId(null);
     setExistingImageUrl("");

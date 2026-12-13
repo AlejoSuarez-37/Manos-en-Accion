@@ -176,6 +176,9 @@ describe("SponsorsManager", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Marca agregada correctamente.",
     );
+    expect(screen.getByLabelText("Categoría")).toHaveValue(
+      "friend_organizations",
+    );
   });
 
   it("edita la marca seleccionada conservando el logo actual", async () => {

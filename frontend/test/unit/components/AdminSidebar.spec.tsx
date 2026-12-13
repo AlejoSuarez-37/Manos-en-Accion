@@ -42,6 +42,9 @@ describe("AdminSidebar", () => {
     expect(
       screen.getByRole("link", { name: "Miembros del Equipo" }),
     ).toHaveAttribute("href", "/admin/equipo");
+    expect(
+      screen.getByRole("link", { name: "Marcas y Patrocinadores" }),
+    ).toHaveAttribute("href", "/admin/marcas");
   });
 
   it("muestra Configuración para un administrador", () => {
