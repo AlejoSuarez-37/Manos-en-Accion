@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import BannersManager from "@/components/admin/BannersManager";
+import BannersTabs from "@/components/admin/BannersTabs";
 
 export const metadata: Metadata = {
-  title: "Banners | Administración | Manos en Acción",
+  title: "Banners y Marcas | Administración | Manos en Acción",
 };
 
 export default function AdminBannersPage() {
-  return <BannersManager />;
+  return <BannersTabs />;
 }
