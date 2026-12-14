@@ -115,11 +115,23 @@ function WorkshopRow({ workshop }: { workshop: PublicWorkshop }) {
 
       <div>
         <h2 className="font-serif text-2xl leading-snug text-foreground">
-          {workshop.title}
+          <Link
+            href={`/talleres/${workshop.id}`}
+            className="transition-colors hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+          >
+            {workshop.title}
+          </Link>
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
           {workshop.description}
         </p>
+        <Link
+          href={`/talleres/${workshop.id}`}
+          className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue transition-colors hover:text-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+        >
+          Ver taller
+          <ArrowUpRightIcon className="h-4 w-4" />
+        </Link>
       </div>
 
       {workshop.pdfUrl && (
@@ -158,6 +170,23 @@ function StatusMessage({ title }: { title: string }) {
         Volver a ejes de acción
       </Link>
     </div>
+  );
+}
+
+function ArrowUpRightIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M7 17 17 7M9 7h8v8" />
+    </svg>
   );
 }
 
