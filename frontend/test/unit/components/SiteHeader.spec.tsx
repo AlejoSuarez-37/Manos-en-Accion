@@ -36,6 +36,6 @@ describe("SiteHeader", () => {
     expect(screen.getByAltText("Manos en Acción")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Quiero donar" }),
-    ).toHaveAttribute("href", "#");
+    ).toHaveAttribute("href", "/donaciones");
   });
 });

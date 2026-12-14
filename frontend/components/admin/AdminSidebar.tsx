@@ -5,7 +5,7 @@ import { useState } from "react";
 import { logout, type AuthRole } from "@/lib/auth";
 
 const itemClassName =
-  "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors";
+  "flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-3 text-sm font-semibold transition-colors";
 
 export default function AdminSidebar({ role }: { role: AuthRole }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -65,6 +65,11 @@ export default function AdminSidebar({ role }: { role: AuthRole }) {
         <Link href="/admin/equipo" className={`${itemClassName} hover:bg-white/10`}>
           <TeamIcon className="h-4 w-4" />
           Miembros del Equipo
+        </Link>
+
+        <Link href="/admin/marcas" className={`${itemClassName} hover:bg-white/10`}>
+          <SponsorIcon className="h-4 w-4" />
+          Marcas y Patrocinadores
         </Link>
 
         {role === "admin" ? (
@@ -198,6 +203,26 @@ function TeamIcon({ className }: { className?: string }) {
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
       <circle cx="9" cy="7" r="4" />
       <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function SponsorIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3 21h18" />
+      <path d="M5 21V7l7-4 7 4v14" />
+      <path d="M9 21v-5h6v5" />
+      <path d="M9 10h.01M15 10h.01" />
     </svg>
   );
 }

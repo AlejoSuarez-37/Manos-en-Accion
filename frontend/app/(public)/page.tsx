@@ -3,6 +3,7 @@ import BannersSection from "@/components/BannersSection";
 import NewsSection from "@/components/news/NewsSection";
 import ContactSection from "@/components/ContactSection";
 import FocusAreasSection from "@/components/FocusAreasSection";
+import SponsorsSection from "@/components/SponsorsSection";
 
 
 export default function Home() {
@@ -31,6 +32,14 @@ export default function Home() {
       <div className="bg-background">
         <div className="mx-auto w-full max-w-[1240px] px-5 py-14 lg:px-8 lg:py-20">
           <AboutSection />
+        </div>
+      </div>
+
+      <div className="border-t border-dotted border-line" />
+
+      <div className="bg-tint">
+        <div className="mx-auto w-full max-w-[1240px] px-5 py-14 lg:px-8 lg:py-20">
+          <SponsorsSection />
         </div>
       </div>
 
