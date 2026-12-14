@@ -270,6 +270,25 @@ const focusAreasSeed: MockFocusArea[] = [
     imageUrl: "/logo.jpg",
     workshops: [],
   },
+  {
+    id: "area-3",
+    position: 3,
+    name: "Proyectos Productivos",
+    description: "Emprendimientos que generan oportunidades.",
+    imageUrl: "/logo.jpg",
+    workshops: [
+      {
+        id: "gastronomia",
+        position: 1,
+        title: "Gastronomía con Propósito",
+        description: "Un taller de cocina que forma en oficios gastronómicos.",
+        imageUrl: "/logo.jpg",
+        pdfUrl: null,
+        pdfName: null,
+        focusAreaId: "area-3",
+      },
+    ],
+  },
 ];
 
 async function fulfillJson(route: Route, body: unknown, status = 200) {

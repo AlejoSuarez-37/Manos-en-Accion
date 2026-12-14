@@ -7,8 +7,11 @@ import {
   deleteWorkshopPdf,
   getFocusArea,
   getFocusAreas,
+  getWorkshop,
+  resolveWorkshopId,
   updateFocusArea,
   updateWorkshop,
+  workshopSlug,
 } from "@/lib/focus-areas";
 
 const area = {
@@ -72,6 +75,78 @@ describe("focus areas", () => {
       expect.stringMatching(/\/focus-areas\/%C3%A1rea%201$/),
       expect.anything(),
     );
+  });
+
+  it("consulta el detalle de un taller y codifica el id", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(workshop));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getWorkshop("taller 1")).resolves.toEqual(workshop);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/workshops\/taller%201$/),
+      expect.anything(),
+    );
+  });
+
+  it("genera un slug a partir del título del taller", () => {
+    expect(workshopSlug("Gastronomía con Propósito")).toBe(
+      "gastronomia-con-proposito",
+    );
+    expect(workshopSlug("  Taller de arte  ")).toBe("taller-de-arte");
+    expect(workshopSlug("Ñandú y educación")).toBe("nandu-y-educacion");
+  });
+
+  it("resuelve un taller por slug consultando el listado de ejes", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse([
+        {
+          ...area,
+          workshops: [
+            { ...workshop, title: "Gastronomía con Propósito" },
+          ],
+        },
+      ]),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      resolveWorkshopId("gastronomia-con-proposito"),
+    ).resolves.toBe(workshop.id);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/focus-areas$/),
+      expect.anything(),
+    );
+  });
+
+  it("resuelve un taller por id no UUID consultando el listado de ejes", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse([{ ...area, workshops: [workshop] }]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(resolveWorkshopId(workshop.id)).resolves.toBe(workshop.id);
+  });
+
+  it("devuelve un UUID sin consultar la API", async () => {
+    const uuid = "123e4567-e89b-42d3-a456-426614174000";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(resolveWorkshopId(uuid)).resolves.toBe(uuid);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rechaza con 404 cuando el taller no existe", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse([area]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(resolveWorkshopId("inexistente")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 404,
+    });
   });
 
   it("crea un eje con imagen y descripción", async () => {
