@@ -15,6 +15,11 @@ const categories: { category: SponsorCategory; title: string }[] = [
   { category: "friend_organizations", title: "ONGs y Organismos Amigos" },
 ];
 
+const sectionTitleClassName =
+  "font-serif text-4xl leading-[1.05] text-foreground sm:text-5xl";
+const categoryTitleClassName =
+  "font-serif text-2xl text-foreground sm:text-3xl";
+
 type Status = "loading" | "ready" | "error";
 
 type Groups = Record<SponsorCategory, PublicSponsor[]>;
@@ -102,10 +107,13 @@ export default function SponsorsSection() {
       className="scroll-mt-24 lg:scroll-mt-32"
     >
       <div className="flex flex-col gap-12">
-        {categories.map(({ category, title }) => (
+        {categories.map(({ category, title }, index) => (
           <SponsorCarousel
             key={category}
             title={title}
+            headingClassName={
+              index === 0 ? sectionTitleClassName : categoryTitleClassName
+            }
             sponsors={groups[category]}
             loading={status === "loading"}
           />
@@ -117,10 +125,12 @@ export default function SponsorsSection() {
 
 function SponsorCarousel({
   title,
+  headingClassName,
   sponsors,
   loading,
 }: {
   title: string;
+  headingClassName: string;
   sponsors: PublicSponsor[];
   loading: boolean;
 }) {
@@ -129,9 +139,7 @@ function SponsorCarousel({
   if (loading) {
     return (
       <div>
-        <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
-          {title}
-        </h2>
+        <h2 className={headingClassName}>{title}</h2>
 
         <div className="mt-6 flex overflow-hidden">
           {Array.from({ length: visible }).map((_, item) => (
@@ -152,6 +160,7 @@ function SponsorCarousel({
     <SponsorCarouselContent
       key={`${title}-${sponsors.length}-${visible}`}
       title={title}
+      headingClassName={headingClassName}
       sponsors={sponsors}
       visible={visible}
     />
@@ -160,10 +169,12 @@ function SponsorCarousel({
 
 function SponsorCarouselContent({
   title,
+  headingClassName,
   sponsors,
   visible,
 }: {
   title: string;
+  headingClassName: string;
   sponsors: PublicSponsor[];
   visible: number;
 }) {
@@ -233,9 +244,7 @@ function SponsorCarouselContent({
       onBlur={() => setPaused(false)}
     >
       <div className="flex items-center justify-between gap-4">
-        <h2 className="font-serif text-2xl text-foreground sm:text-3xl">
-          {title}
-        </h2>
+        <h2 className={headingClassName}>{title}</h2>
 
         {loop ? (
           <div className="flex items-center gap-2">
