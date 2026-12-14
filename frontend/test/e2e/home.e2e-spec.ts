@@ -14,6 +14,7 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
     "¿Quiénes somos?",
     "Contacto",
     "Noticias",
+    "Gastronomía con Propósito",
     "Administración",
   ]);
   await expect(
@@ -25,6 +26,9 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
   await expect(
     nav.getByRole("link", { name: "Contacto" }),
   ).toHaveAttribute("href", "/#contacto");
+  await expect(
+    nav.getByRole("link", { name: "Gastronomía con Propósito" }),
+  ).toHaveAttribute("href", "/talleres/gastronomia-con-proposito");
 
   await expect(
     page.getByRole("heading", { name: "Programas que abren puertas." }),
