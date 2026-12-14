@@ -71,6 +71,15 @@ describe("FocusAreaDetail", () => {
       }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("link", { name: "Taller de huerta" }),
+    ).toHaveAttribute("href", "/talleres/huerta");
+    expect(
+      screen.getByRole("link", { name: "Taller de arte" }),
+    ).toHaveAttribute("href", "/talleres/arte");
+    expect(screen.getAllByRole("link", { name: "Ver taller" })).toHaveLength(
+      2,
+    );
+    expect(
       screen.getAllByRole("link", { name: "Descargar PDF" }),
     ).toHaveLength(1);
     expect(

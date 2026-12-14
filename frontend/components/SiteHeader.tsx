@@ -1,18 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
+import MobileNavMenu from "./MobileNavMenu";
 
 const navLinks = [
   { label: "Ejes de acción", href: "/#ejes-de-accion" },
   { label: "¿Quiénes somos?", href: "/#quienes-somos" },
   { label: "Contacto", href: "/#contacto" },
   { label: "Noticias", href: "/noticias" },
+  {
+    label: "Gastronomía con Propósito",
+    href: "/talleres/gastronomia-con-proposito",
+  },
   { label: "Administración", href: "/login" },
 ];
 
 export default function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 h-24 w-full border-b border-line/60 bg-white/95 backdrop-blur lg:h-[108px]">
-      <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-6 px-5 lg:px-8">
+    <header className="relative sticky top-0 z-50 h-24 w-full border-b border-line/60 bg-white/95 backdrop-blur lg:h-[108px]">
+      <div className="mx-auto flex h-full w-full max-w-[1240px] items-center justify-between gap-3 px-5 sm:gap-6 lg:px-8">
         <Link
           href="/"
           className="flex shrink-0 items-center"
@@ -29,27 +34,30 @@ export default function SiteHeader() {
         </Link>
 
         <nav
-          className="hidden items-center gap-6 lg:flex"
+          className="hidden items-center gap-4 lg:flex xl:gap-6"
           aria-label="Navegación principal"
         >
           {navLinks.map((link) => (
             <Link
               key={link.label}
               href={link.href}
-              className="text-sm font-medium text-foreground/75 transition-colors hover:text-brand-blue"
+              className="whitespace-nowrap text-sm font-medium text-foreground/75 transition-colors hover:text-brand-blue"
             >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <Link
-          href="/donaciones"
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark"
-        >
-          Quiero donar
-          <HeartIcon className="h-4 w-4 text-white" />
-        </Link>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <Link
+            href="/donaciones"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-blue px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark sm:px-5"
+          >
+            Quiero donar
+            <HeartIcon className="h-4 w-4 text-white" />
+          </Link>
+          <MobileNavMenu links={navLinks} />
+        </div>
       </div>
     </header>
   );
