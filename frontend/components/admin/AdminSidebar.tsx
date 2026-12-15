@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { logout, type AuthRole } from "@/lib/auth";
 
 const itemClassName =
@@ -9,7 +9,28 @@ const itemClassName =
 
 export default function AdminSidebar({ role }: { role: AuthRole }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMenuOpen]);
+
+  function closeMenu() {
+    setIsMenuOpen(false);
+  }
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -27,89 +48,191 @@ export default function AdminSidebar({ role }: { role: AuthRole }) {
   }
 
   return (
-    <aside
-      aria-label="Navegación de administración"
-      className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-y-auto bg-brand-blue text-white"
-    >
-      <div className="border-b border-white/15 px-6 py-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
-          Panel
-        </p>
-        <p className="mt-1 font-serif text-2xl">Administración</p>
-      </div>
-
-      <nav className="flex flex-1 flex-col gap-2 p-4">
-        <Link
-          href="/"
-          className={`${itemClassName} hover:bg-white/10`}
+    <>
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-white/15 bg-brand-blue px-4 py-3 text-white lg:hidden">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/60">
+            Panel
+          </p>
+          <p className="font-serif text-lg">Administración</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsMenuOpen(true)}
+          aria-label="Abrir menú de administración"
+          aria-expanded={isMenuOpen}
+          aria-controls="admin-navigation"
+          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/20 transition-colors hover:bg-white/10"
         >
-          <ArrowLeftIcon className="h-4 w-4" />
-          Volver a la página
-        </Link>
+          <MenuIcon className="h-5 w-5" />
+        </button>
+      </header>
 
-        <Link href="/admin/banners" className={`${itemClassName} hover:bg-white/10`}>
-          <ImageIcon className="h-4 w-4" />
-          Banners
-        </Link>
+      {isMenuOpen ? (
+        <button
+          type="button"
+          aria-label="Cerrar menú de administración"
+          onClick={closeMenu}
+          className="fixed inset-0 z-40 cursor-default bg-black/50 lg:hidden"
+        />
+      ) : null}
 
-        <Link href="/admin/noticias" className={`${itemClassName} hover:bg-white/10`}>
-          <NewsIcon className="h-4 w-4" />
-          Noticias
-        </Link>
-
-        <Link href="/admin/ejes" className={`${itemClassName} hover:bg-white/10`}>
-          <FocusAreaIcon className="h-4 w-4" />
-          Ejes de Acción
-        </Link>
-
-        <Link href="/admin/equipo" className={`${itemClassName} hover:bg-white/10`}>
-          <TeamIcon className="h-4 w-4" />
-          Miembros del Equipo
-        </Link>
-
-        <Link href="/admin/marcas" className={`${itemClassName} hover:bg-white/10`}>
-          <SponsorIcon className="h-4 w-4" />
-          Marcas y Patrocinadores
-        </Link>
-
-        {role === "admin" ? (
+      <aside
+        id="admin-navigation"
+        aria-label="Navegación de administración"
+        className={`fixed inset-y-0 left-0 z-50 h-screen w-72 max-w-[85vw] flex-col overflow-y-auto bg-brand-blue text-white lg:sticky lg:top-0 lg:z-auto lg:flex lg:w-64 ${
+          isMenuOpen ? "flex" : "hidden"
+        }`}
+      >
+        <div className="flex items-start justify-between border-b border-white/15 px-6 py-6">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+              Panel
+            </p>
+            <p className="mt-1 font-serif text-2xl">Administración</p>
+          </div>
           <button
             type="button"
-            aria-disabled="true"
-            className={`${itemClassName} cursor-not-allowed text-white/60`}
+            onClick={closeMenu}
+            aria-label="Cerrar menú"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/20 transition-colors hover:bg-white/10 lg:hidden"
           >
-            <GearIcon className="h-4 w-4" />
-            Configuración
-          </button>
-        ) : null}
-
-        <div className="mt-auto flex flex-col gap-2">
-          <Link href="/admin/cuenta" className={`${itemClassName} hover:bg-white/10`}>
-            <AccountIcon className="h-4 w-4" />
-            Cuenta
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className={`${itemClassName} cursor-pointer hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60`}
-          >
-            <LogoutIcon className="h-4 w-4" />
-            {isLoggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
+            <CloseIcon className="h-5 w-5" />
           </button>
         </div>
 
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-xl bg-red-500/15 px-4 py-3 text-xs text-red-100"
+        <nav className="flex flex-1 flex-col gap-2 p-4">
+          <Link
+            href="/"
+            onClick={closeMenu}
+            className={`${itemClassName} hover:bg-white/10`}
           >
-            {error}
-          </p>
-        ) : null}
-      </nav>
-    </aside>
+            <ArrowLeftIcon className="h-4 w-4" />
+            Volver a la página
+          </Link>
+
+          <Link
+            href="/admin/banners"
+            onClick={closeMenu}
+            className={`${itemClassName} hover:bg-white/10`}
+          >
+            <ImageIcon className="h-4 w-4" />
+            Banners
+          </Link>
+
+          <Link
+            href="/admin/noticias"
+            onClick={closeMenu}
+            className={`${itemClassName} hover:bg-white/10`}
+          >
+            <NewsIcon className="h-4 w-4" />
+            Noticias
+          </Link>
+
+          <Link
+            href="/admin/ejes"
+            onClick={closeMenu}
+            className={`${itemClassName} hover:bg-white/10`}
+          >
+            <FocusAreaIcon className="h-4 w-4" />
+            Ejes de Acción
+          </Link>
+
+          <Link
+            href="/admin/equipo"
+            onClick={closeMenu}
+            className={`${itemClassName} hover:bg-white/10`}
+          >
+            <TeamIcon className="h-4 w-4" />
+            Miembros del Equipo
+          </Link>
+
+          <Link
+            href="/admin/marcas"
+            onClick={closeMenu}
+            className={`${itemClassName} hover:bg-white/10`}
+          >
+            <SponsorIcon className="h-4 w-4" />
+            Marcas y Patrocinadores
+          </Link>
+
+          {role === "admin" ? (
+            <Link
+              href="/admin/configuracion"
+              onClick={closeMenu}
+              className={`${itemClassName} hover:bg-white/10`}
+            >
+              <GearIcon className="h-4 w-4" />
+              Configuración
+            </Link>
+          ) : null}
+
+          <div className="mt-auto flex flex-col gap-2">
+            <Link
+              href="/admin/cuenta"
+              onClick={closeMenu}
+              className={`${itemClassName} hover:bg-white/10`}
+            >
+              <AccountIcon className="h-4 w-4" />
+              Cuenta
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className={`${itemClassName} cursor-pointer hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60`}
+            >
+              <LogoutIcon className="h-4 w-4" />
+              {isLoggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
+            </button>
+          </div>
+
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-xl bg-red-500/15 px-4 py-3 text-xs text-red-100"
+            >
+              {error}
+            </p>
+          ) : null}
+        </nav>
+      </aside>
+    </>
+  );
+}
+
+function MenuIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  );
+}
+
+function CloseIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="m18 6-12 12M6 6l12 12" />
+    </svg>
   );
 }
 

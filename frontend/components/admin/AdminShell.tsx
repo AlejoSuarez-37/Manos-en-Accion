@@ -1,10 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { ApiError } from "@/lib/api";
 import { getCurrentUser, type AuthUser } from "@/lib/auth";
 import AdminSidebar from "./AdminSidebar";
+
+const AdminUserContext = createContext<AuthUser | null>(null);
+
+export function useAdminUser(): AuthUser | null {
+  return useContext(AdminUserContext);
+}
 
 type Status = "loading" | "ready" | "error";
 
@@ -69,9 +81,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen w-full">
-      {user ? <AdminSidebar role={user.role} /> : null}
-      <main className="min-w-0 flex-1 bg-background">{children}</main>
-    </div>
+    <AdminUserContext.Provider value={user}>
+      <div className="flex min-h-screen w-full flex-col lg:flex-row">
+        {user ? <AdminSidebar role={user.role} /> : null}
+        <main className="min-w-0 flex-1 bg-background">{children}</main>
+      </div>
+    </AdminUserContext.Provider>
   );
 }
