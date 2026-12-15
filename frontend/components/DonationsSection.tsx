@@ -1,8 +1,13 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import { createMercadoPagoPreference } from "@/lib/donations";
+import {
+  DEFAULT_DONATION_SETTINGS,
+  getPublicSettings,
+  type DonationTransferSettings,
+} from "@/lib/settings";
 
 type SubmitStatus = "idle" | "submitting" | "error";
 
@@ -12,22 +17,37 @@ type BankField = {
   copyable?: boolean;
 };
 
-const BANK_FIELDS: BankField[] = [
-  { label: "Banco", value: "Banco Galicia" },
-  { label: "Núm. de cuenta", value: "0000604 6689-8" },
-  { label: "CBU", value: "0070689220000000604688", copyable: true },
-  { label: "Alias", value: "MANOS.EN.ACCION.GAL", copyable: true },
-  {
-    label: "Razón social",
-    value: "Asociación Civil Manos en Acción para el Desarrollo Social",
-  },
-  { label: "CUIT", value: "30-71154835-8" },
-];
+const BANK_FIELD_LABELS = {
+  bankName: "Banco",
+  accountType: "Tipo de cuenta",
+  accountNumber: "Núm. de cuenta",
+  cbu: "CBU / CVU",
+  alias: "Alias",
+  holder: "Titular",
+  legalName: "Razón social",
+  cuit: "CUIT",
+} as const;
 
-const DONAR_ONLINE_URL =
-  "https://donaronline.org/manos-en-accion/tus-manos-generan-cambios";
-const HELP_URL =
-  "https://www.helpargentina.org/es/ong/dt/id/192/asociacion-civil-manos-en-accion-para-el-desarrollo-social";
+const COPYABLE_FIELDS = new Set(["accountNumber", "cbu", "alias", "cuit"]);
+
+function buildBankFields(
+  settings: DonationTransferSettings,
+): BankField[] {
+  return (
+    Object.keys(BANK_FIELD_LABELS) as (keyof typeof BANK_FIELD_LABELS)[]
+  ).flatMap((field) => {
+    const value = settings[field];
+    if (!value?.trim()) return [];
+
+    return [
+      {
+        label: BANK_FIELD_LABELS[field],
+        value: value.trim(),
+        copyable: COPYABLE_FIELDS.has(field),
+      },
+    ];
+  });
+}
 
 const PRESET_AMOUNTS = [2000, 5000, 10000, 20000];
 
@@ -40,8 +60,27 @@ export default function DonationsSection() {
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [feedback, setFeedback] = useState("");
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [donationSettings, setDonationSettings] =
+    useState<DonationTransferSettings>(DEFAULT_DONATION_SETTINGS);
 
   const isSubmitting = status === "submitting";
+  const bankFields = buildBankFields(donationSettings);
+
+  useEffect(() => {
+    let active = true;
+
+    getPublicSettings()
+      .then((settings) => {
+        if (active) {
+          setDonationSettings(settings.donations);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function handleAmountChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.target.value;
@@ -259,7 +298,7 @@ export default function DonationsSection() {
               Transferencia bancaria
             </h3>
             <dl className="mt-4 space-y-3">
-              {BANK_FIELDS.map((field) => (
+              {bankFields.map((field) => (
                 <div
                   key={field.label}
                   className="flex items-start justify-between gap-3 border-b border-line/70 pb-3 last:border-b-0 last:pb-0"
@@ -291,12 +330,12 @@ export default function DonationsSection() {
             <ExternalOption
               title="Donar Online"
               description="Plataforma para donaciones recurrentes o locales."
-              href={DONAR_ONLINE_URL}
+              href={donationSettings.donarOnlineUrl ?? ""}
             />
             <ExternalOption
               title="Help"
               description="Canal recomendado para donaciones internacionales."
-              href={HELP_URL}
+              href={donationSettings.helpUrl ?? ""}
             />
           </div>
         </section>

@@ -17,6 +17,12 @@ export interface SetSettingOptions {
     updatedBy?: string | null;
 }
 
+export interface SettingEntry {
+    key: string;
+    value: string;
+    secret?: boolean;
+}
+
 @Injectable()
 export class SettingsService {
     constructor(
@@ -62,6 +68,26 @@ export class SettingsService {
             updatedBy: options.updatedBy ?? null,
         });
         await this.settings.save(setting);
+    }
+
+    async getMany(keys: readonly string[]): Promise<Record<string, string | null>> {
+        const entries = await Promise.all(
+            keys.map(async (key) => [key, await this.get(key)] as const),
+        );
+
+        return Object.fromEntries(entries);
+    }
+
+    async setMany(
+        entries: readonly SettingEntry[],
+        options: Pick<SetSettingOptions, 'updatedBy'> = {},
+    ): Promise<void> {
+        for (const entry of entries) {
+            await this.set(entry.key, entry.value, {
+                secret: entry.secret ?? false,
+                updatedBy: options.updatedBy ?? null,
+            });
+        }
     }
 
     async getStatus(key: string): Promise<SettingStatus> {

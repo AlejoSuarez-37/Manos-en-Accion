@@ -36,3 +36,48 @@ export const updateWhatsAppSettingsSchema = z.object({
 export type UpdateWhatsAppSettingsDto = z.infer<
     typeof updateWhatsAppSettingsSchema
 >;
+
+const recipientEmailSchema = z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+    z.email('Ingresá un correo electrónico válido').max(254),
+);
+
+export const updateContactSettingsSchema = z.object({
+    corporateEmail: recipientEmailSchema,
+    volunteerEmail: recipientEmailSchema,
+});
+
+export type UpdateContactSettingsDto = z.infer<
+    typeof updateContactSettingsSchema
+>;
+
+const textField = (max: number) => z.string().trim().max(max).default('');
+
+const optionalUrlField = z.preprocess(
+    (value) => {
+        if (typeof value !== 'string') {
+            return value;
+        }
+
+        const trimmed = value.trim();
+        return trimmed === '' ? undefined : trimmed;
+    },
+    z.url('Ingresá una URL válida').max(2048).optional(),
+);
+
+export const updateTransferSettingsSchema = z.object({
+    bankName: textField(120),
+    accountType: textField(80),
+    accountNumber: textField(60),
+    cbu: textField(40),
+    alias: textField(120),
+    legalName: textField(200),
+    cuit: textField(20),
+    holder: textField(200),
+    donarOnlineUrl: optionalUrlField,
+    helpUrl: optionalUrlField,
+});
+
+export type UpdateTransferSettingsDto = z.infer<
+    typeof updateTransferSettingsSchema
+>;
