@@ -1019,6 +1019,238 @@ async function mockSponsorsApi(page: Page) {
   return { sponsors };
 }
 
+type MockTransferSettings = {
+  bankName: string | null;
+  accountType: string | null;
+  accountNumber: string | null;
+  cbu: string | null;
+  alias: string | null;
+  legalName: string | null;
+  cuit: string | null;
+  holder: string | null;
+  donarOnlineUrl: string | null;
+  helpUrl: string | null;
+};
+
+async function mockSettingsApi(page: Page) {
+  const contact = {
+    corporateEmail: "info@example.com",
+    volunteerEmail: "voluntarios@example.com",
+  };
+  let whatsappPhone: string | null = "5491112345678";
+  let mercadoPago = {
+    configured: false,
+    updatedAt: null as string | null,
+    source: null as "database" | "environment" | null,
+  };
+  let transfer: MockTransferSettings = {
+    bankName: "Banco Galicia",
+    accountType: null,
+    accountNumber: "0000604 6689-8",
+    cbu: "0070689220000000604688",
+    alias: "MANOS.EN.ACCION.GAL",
+    legalName: "Asociación Civil Manos en Acción para el Desarrollo Social",
+    cuit: "30-71154835-8",
+    holder: null,
+    donarOnlineUrl: "https://donaronline.org/manos-en-accion",
+    helpUrl: null,
+  };
+
+  await page.route("**/api/settings/admin", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    await fulfillJson(route, {
+      contact,
+      whatsappPhone,
+      donations: { mercadoPago, transfer },
+    });
+  });
+
+  await page.route("**/api/settings/public", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    await fulfillJson(route, { whatsappPhone, donations: transfer });
+  });
+
+  await page.route("**/api/settings/contact", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    const body = route.request().postDataJSON() as {
+      corporateEmail?: string;
+      volunteerEmail?: string;
+    };
+    contact.corporateEmail = String(body.corporateEmail ?? "").trim();
+    contact.volunteerEmail = String(body.volunteerEmail ?? "").trim();
+    await fulfillJson(route, contact);
+  });
+
+  await page.route("**/api/settings/whatsapp", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    const body = route.request().postDataJSON() as { whatsappPhone?: string };
+    whatsappPhone = String(body.whatsappPhone ?? "").replace(/\D/g, "");
+    await fulfillJson(route, { whatsappPhone });
+  });
+
+  await page.route("**/api/settings/donations/mercadopago", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    mercadoPago = {
+      configured: true,
+      updatedAt: new Date().toISOString(),
+      source: "database",
+    };
+    await fulfillJson(route, { configured: true });
+  });
+
+  await page.route("**/api/settings/donations/transfer", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    transfer = Object.fromEntries(
+      Object.keys(transfer).map((field) => {
+        const value = body[field];
+        return [field, typeof value === "string" && value.trim() ? value.trim() : null];
+      }),
+    ) as MockTransferSettings;
+    await fulfillJson(route, transfer);
+  });
+
+  return { contact, transfer, getWhatsAppPhone: () => whatsappPhone };
+}
+
+async function mockUsersApi(page: Page) {
+  const users: AuthUser[] = [
+    {
+      id: "admin-1",
+      email: "admin@example.com",
+      name: "Admin",
+      role: "admin",
+    },
+    {
+      id: "editor-1",
+      email: "editor@example.com",
+      name: "Editor",
+      role: "editor",
+    },
+  ];
+  let sequence = users.length;
+
+  await page.route(
+    (url) => url.pathname === "/users",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          email?: string;
+          password?: string;
+        };
+        const email = String(body.email ?? "").trim().toLowerCase();
+
+        if (users.some((user) => user.email === email)) {
+          await fulfillJson(route, { message: "Duplicado" }, 409);
+          return;
+        }
+
+        sequence += 1;
+        const created: AuthUser = {
+          id: `editor-${sequence}`,
+          email,
+          name: String(body.name ?? "Editor").trim(),
+          role: "editor",
+        };
+        users.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, users);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/users\/[^/]+\/password\/reset$/.test(url.pathname),
+    async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, { temporaryPassword: "TempPassword123456" });
+    },
+  );
+
+  await page.route(
+    (url) => /^\/users\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").pop() ?? "",
+      );
+      const current = users.find((user) => user.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          email?: string;
+        };
+        if (body.name !== undefined) current.name = body.name.trim();
+        if (body.email !== undefined) {
+          current.email = body.email.trim().toLowerCase();
+        }
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        users.splice(users.indexOf(current), 1);
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { users };
+}
+
 export async function mockAuthApi(
   page: Page,
   options: MockAuthOptions = {},
@@ -1089,6 +1321,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const focusAreas = await mockFocusAreasApi(page, options);
   const team = await mockTeamMembersApi(page);
   const sponsors = await mockSponsorsApi(page);
+  const settings = await mockSettingsApi(page);
+  const users = await mockUsersApi(page);
 
   await page.route("**/api/contact/corporate", async (route) => {
     if (route.request().method() === "OPTIONS") {
@@ -1117,5 +1351,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     focusAreas: focusAreas.areas,
     teamMembers: team.members,
     sponsors: sponsors.sponsors,
+    settings: settings.contact,
+    users: users.users,
   };
 }

@@ -43,8 +43,8 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
     page.getByRole("link", { name: "Marcas y Patrocinadores" }),
   ).toHaveAttribute("href", "/admin/marcas");
   await expect(
-    page.getByRole("button", { name: "Configuración" }),
-  ).toHaveAttribute("aria-disabled", "true");
+    page.getByRole("link", { name: "Configuración" }),
+  ).toHaveAttribute("href", "/admin/configuracion");
   await expect(
     page.getByRole("navigation", { name: "Navegación principal" }),
   ).toHaveCount(0);
@@ -81,7 +81,7 @@ test("no muestra Configuración cuando la sesión es de editor", async ({
     page.getByRole("link", { name: "Banners" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Configuración" }),
+    page.getByRole("link", { name: "Configuración" }),
   ).toHaveCount(0);
 });
 

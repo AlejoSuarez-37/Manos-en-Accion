@@ -71,8 +71,8 @@ describe("AdminShell", () => {
       screen.getByRole("link", { name: "Marcas y Patrocinadores" }),
     ).toHaveAttribute("href", "/admin/marcas");
     expect(
-      screen.getByRole("button", { name: "Configuración" }),
-    ).toHaveAttribute("aria-disabled", "true");
+      screen.getByRole("link", { name: "Configuración" }),
+    ).toHaveAttribute("href", "/admin/configuracion");
     expect(screen.getByText("Contenido privado")).toBeInTheDocument();
   });
 
@@ -89,7 +89,7 @@ describe("AdminShell", () => {
       await screen.findByRole("link", { name: /Volver a la página/ }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Configuración" }),
+      screen.queryByRole("link", { name: "Configuración" }),
     ).not.toBeInTheDocument();
   });
 });
