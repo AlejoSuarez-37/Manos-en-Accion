@@ -101,6 +101,33 @@ describe('SettingsService', () => {
         );
     });
 
+    it('guarda y recupera múltiples valores no secretos', async () => {
+        await service.setMany(
+            [
+                { key: 'contact.corporateEmail', value: 'info@example.com' },
+                { key: 'contact.volunteerEmail', value: 'voluntarios@example.com' },
+            ],
+            { updatedBy: USER_ID },
+        );
+
+        expect(store).toHaveLength(2);
+        expect(store.every((setting) => setting.isSecret === false)).toBe(true);
+        expect(store.every((setting) => setting.updatedBy === USER_ID)).toBe(
+            true,
+        );
+        await expect(
+            service.getMany([
+                'contact.corporateEmail',
+                'contact.volunteerEmail',
+                'inexistente',
+            ]),
+        ).resolves.toEqual({
+            'contact.corporateEmail': 'info@example.com',
+            'contact.volunteerEmail': 'voluntarios@example.com',
+            inexistente: null,
+        });
+    });
+
     it('informa estado y fecha de actualización sin exponer el valor', async () => {
         await service.set('mercadopago.accessToken', 'APP_USR-123', {
             secret: true,
