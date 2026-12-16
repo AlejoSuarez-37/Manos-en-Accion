@@ -4,9 +4,7 @@ import { mockApi, mockAuthApi } from "../fixtures/api";
 test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
   await mockApi(page);
   await mockAuthApi(page);
-  await page.goto("/");
-
-  await page.getByRole("link", { name: "Administración" }).click();
+  await page.goto("/login");
 
   await expect(page).toHaveURL(/\/login$/);
   await expect(

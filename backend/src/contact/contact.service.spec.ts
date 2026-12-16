@@ -19,6 +19,7 @@ describe('ContactService', () => {
                 ({
                     CONTACT_CORPORATE_EMAIL: 'info@example.com',
                     CONTACT_VOLUNTEER_EMAIL: 'voluntarios@example.com',
+                    CONTACT_DONATION_EMAIL: 'donaciones@example.com',
                 })[key],
         } as unknown as ConfigService;
         const settings = {
@@ -45,7 +46,7 @@ describe('ContactService', () => {
         );
     });
 
-    it('envía la postulación a la casilla de voluntariado con el asunto fijo', async () => {
+    it('envía la consulta de voluntariado a su casilla con el asunto fijo', async () => {
         await service.sendVolunteer({
             email: 'voluntario@example.com',
             message: 'Quiero sumarme',
@@ -54,7 +55,19 @@ describe('ContactService', () => {
         const options = send.mock.calls[0][0];
         expect(options.to).toBe('voluntarios@example.com');
         expect(options.replyTo).toBe('voluntario@example.com');
-        expect(options.subject).toBe('Postulante a Voluntariado');
+        expect(options.subject).toBe('Consulta sobre Voluntariado');
+    });
+
+    it('envía la consulta de donaciones a su casilla con el asunto fijo', async () => {
+        await service.sendDonation({
+            email: 'donante@example.com',
+            message: '¿Cómo puedo donar?',
+        });
+
+        const options = send.mock.calls[0][0];
+        expect(options.to).toBe('donaciones@example.com');
+        expect(options.replyTo).toBe('donante@example.com');
+        expect(options.subject).toBe('Consulta sobre Donaciones');
     });
 
     it('prioriza las casillas configuradas en la base sobre las variables de entorno', async () => {

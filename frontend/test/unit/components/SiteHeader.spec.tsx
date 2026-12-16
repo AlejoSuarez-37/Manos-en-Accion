@@ -9,7 +9,7 @@ const expectedLabels = [
   "Contacto",
   "Noticias",
   "Gastronomía con Propósito",
-  "Administración",
+  "Cómo sumar tus manos",
 ];
 
 const expectedHrefs = [
@@ -18,7 +18,7 @@ const expectedHrefs = [
   "/#contacto",
   "/noticias",
   "/talleres/gastronomia-con-proposito",
-  "/login",
+  "/sumar_tus_manos",
 ];
 
 describe("SiteHeader", () => {

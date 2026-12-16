@@ -3,6 +3,7 @@ export const SETTING_KEYS = {
     whatsappPhone: 'site.whatsappPhone',
     corporateContactEmail: 'contact.corporateEmail',
     volunteerContactEmail: 'contact.volunteerEmail',
+    donationContactEmail: 'contact.donationEmail',
     donationBankName: 'donations.bankName',
     donationAccountType: 'donations.accountType',
     donationAccountNumber: 'donations.accountNumber',

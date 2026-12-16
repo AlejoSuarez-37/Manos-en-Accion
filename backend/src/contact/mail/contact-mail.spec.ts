@@ -1,4 +1,8 @@
 import { CorporateContactMail } from './corporate-contact.mail.js';
+import {
+    DONATION_SUBJECT,
+    DonationConsultationMail,
+} from './donation-consultation.mail.js';
 import type { MailContent } from './mail.types.js';
 import {
     VOLUNTEER_SUBJECT,
@@ -38,8 +42,20 @@ describe('contact mails', () => {
         });
 
         expect(mail.subject).toBe(VOLUNTEER_SUBJECT);
-        expect(mail.subject).toBe('Postulante a Voluntariado');
+        expect(mail.subject).toBe('Consulta sobre Voluntariado');
         expect(mail.html).toContain('&lt;b&gt;Quiero ayudar&lt;/b&gt;');
         expect(mail.html).toContain('voluntario@example.com');
+    });
+
+    it('usa el asunto predefinido para consultas de donaciones', () => {
+        const mail = DonationConsultationMail.build({
+            email: 'donante@example.com',
+            message: '<b>Quiero donar</b>',
+        });
+
+        expect(mail.subject).toBe(DONATION_SUBJECT);
+        expect(mail.subject).toBe('Consulta sobre Donaciones');
+        expect(mail.html).toContain('&lt;b&gt;Quiero donar&lt;/b&gt;');
+        expect(mail.html).toContain('donante@example.com');
     });
 });

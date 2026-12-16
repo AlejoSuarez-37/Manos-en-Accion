@@ -45,6 +45,7 @@ const recipientEmailSchema = z.preprocess(
 export const updateContactSettingsSchema = z.object({
     corporateEmail: recipientEmailSchema,
     volunteerEmail: recipientEmailSchema,
+    donationEmail: recipientEmailSchema,
 });
 
 export type UpdateContactSettingsDto = z.infer<

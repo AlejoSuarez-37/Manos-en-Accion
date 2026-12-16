@@ -28,7 +28,7 @@ export default function MobileNavMenu({ links }: { links: NavLink[] }) {
   }, [open]);
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         ref={buttonRef}
         type="button"
@@ -51,7 +51,7 @@ export default function MobileNavMenu({ links }: { links: NavLink[] }) {
         <nav
           id="mobile-navigation"
           aria-label="Navegación móvil"
-          className="absolute left-0 right-0 top-full z-50 border-b border-line/60 bg-white shadow-lg lg:hidden"
+          className="absolute left-0 right-0 top-full z-50 border-b border-line/60 bg-white shadow-lg xl:hidden"
         >
           <div className="mx-auto flex w-full max-w-[1240px] flex-col px-5 py-3 lg:px-8">
             {links.map((link) => (

@@ -55,7 +55,7 @@ export function ApiGetContactSettings() {
         ApiOperation({
             summary: 'Consultar correos receptores',
             description:
-                'Devuelve las casillas configuradas para consultas corporativas y postulaciones de voluntariado.',
+                'Devuelve las casillas configuradas para consultas corporativas, consultas de voluntariado y consultas sobre donaciones.',
         }),
         ApiResponse({
             status: 200,
@@ -74,12 +74,12 @@ export function ApiUpdateContactSettings() {
         ApiOperation({
             summary: 'Actualizar correos receptores',
             description:
-                'Guarda las casillas que reciben las consultas corporativas y las postulaciones de voluntariado.',
+                'Guarda las casillas que reciben las consultas corporativas, las consultas de voluntariado y las consultas sobre donaciones.',
         }),
         ApiBody({
             schema: {
                 type: 'object',
-                required: ['corporateEmail', 'volunteerEmail'],
+                required: ['corporateEmail', 'volunteerEmail', 'donationEmail'],
                 properties: {
                     corporateEmail: {
                         type: 'string',
@@ -90,6 +90,11 @@ export function ApiUpdateContactSettings() {
                         type: 'string',
                         format: 'email',
                         example: 'voluntarios@manosenaccion.org',
+                    },
+                    donationEmail: {
+                        type: 'string',
+                        format: 'email',
+                        example: 'donaciones@manosenaccion.org',
                     },
                 },
             },

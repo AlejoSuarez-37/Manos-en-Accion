@@ -2,7 +2,7 @@ import type { VolunteerApplicationDto } from '../../schemas/contact.schemas.js';
 import { escapeHtml } from './escape-html.js';
 import type { MailContent } from './mail.types.js';
 
-export const VOLUNTEER_SUBJECT = 'Postulante a Voluntariado';
+export const VOLUNTEER_SUBJECT = 'Consulta sobre Voluntariado';
 
 export class VolunteerApplicationMail {
     static build(input: VolunteerApplicationDto): MailContent {

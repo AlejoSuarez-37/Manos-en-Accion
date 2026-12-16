@@ -2,12 +2,15 @@ import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
 import {
     corporateContactSchema,
+    donationConsultationSchema,
     volunteerApplicationSchema,
     type CorporateContactDto,
+    type DonationConsultationDto,
     type VolunteerApplicationDto,
 } from '../schemas/contact.schemas.js';
 import {
     ApiSendCorporateContact,
+    ApiSendDonationConsultation,
     ApiSendVolunteerApplication,
 } from './decorators/contact-swagger.decorator.js';
 import { ContactService } from './contact.service.js';
@@ -34,5 +37,15 @@ export class ContactController {
         @Body({ schema: volunteerApplicationSchema }) input: VolunteerApplicationDto,
     ) {
         return this.contactService.sendVolunteer(input);
+    }
+
+    @Post('donation')
+    @HttpCode(200)
+    @Public()
+    @ApiSendDonationConsultation()
+    sendDonation(
+        @Body({ schema: donationConsultationSchema }) input: DonationConsultationDto,
+    ) {
+        return this.contactService.sendDonation(input);
     }
 }

@@ -15,7 +15,7 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
     "Contacto",
     "Noticias",
     "Gastronomía con Propósito",
-    "Administración",
+    "Cómo sumar tus manos",
   ]);
   await expect(
     nav.getByRole("link", { name: "Ejes de acción" }),

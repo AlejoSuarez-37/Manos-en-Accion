@@ -58,9 +58,9 @@ export function ApiSendCorporateContact() {
 export function ApiSendVolunteerApplication() {
     return applyDecorators(
         ApiOperation({
-            summary: 'Enviar postulación de voluntariado',
+            summary: 'Enviar consulta de voluntariado',
             description:
-                'Envía la postulación a la casilla de voluntariado de la ONG con el asunto predefinido "Postulante a Voluntariado". El correo del postulante se usa como Reply-To.',
+                'Envía la consulta a la casilla de voluntariado de la ONG con el asunto predefinido "Consulta sobre Voluntariado". El correo del remitente se usa como Reply-To.',
         }),
         ApiBody({
             description: 'Datos de la postulación',
@@ -75,6 +75,46 @@ export function ApiSendVolunteerApplication() {
                     message: {
                         ...messageProperty,
                         example: 'Me gustaría colaborar con la organización.',
+                    },
+                },
+            },
+        }),
+        ApiResponse({
+            status: 200,
+            description: 'Correo enviado correctamente',
+            schema: {
+                type: 'object',
+                properties: {
+                    message: { type: 'string', example: 'Correo enviado correctamente' },
+                },
+            },
+        }),
+        ApiResponse({ status: 400, description: 'Datos inválidos o incompletos' }),
+        ApiResponse({ status: 429, description: 'Demasiadas solicitudes' }),
+        ApiResponse({ status: 502, description: 'Fallo al enviar el correo' }),
+    );
+}
+
+export function ApiSendDonationConsultation() {
+    return applyDecorators(
+        ApiOperation({
+            summary: 'Enviar consulta sobre donaciones',
+            description:
+                'Envía la consulta a la casilla de donaciones de la ONG con el asunto predefinido "Consulta sobre Donaciones". El correo del remitente se usa como Reply-To.',
+        }),
+        ApiBody({
+            description: 'Datos de la consulta de donaciones',
+            schema: {
+                type: 'object',
+                required: ['email', 'message'],
+                properties: {
+                    email: {
+                        ...emailProperty,
+                        example: 'donante@example.com',
+                    },
+                    message: {
+                        ...messageProperty,
+                        example: 'Quisiera saber cómo realizar una donación.',
                     },
                 },
             },

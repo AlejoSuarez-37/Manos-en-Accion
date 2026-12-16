@@ -24,8 +24,11 @@ test("permite administrar la configuración del sitio", async ({ page }) => {
     .getByLabel("Correo para consultas empresariales")
     .fill("alianzas@example.com");
   await page
-    .getByLabel("Correo para postulaciones de voluntariado")
+    .getByLabel("Correo para consultas de voluntariado")
     .fill("sumate@example.com");
+  await page
+    .getByLabel("Correo para consultas sobre donaciones")
+    .fill("donar@example.com");
   await page.getByRole("button", { name: "Guardar correos" }).click();
 
   await expect(
