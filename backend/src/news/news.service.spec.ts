@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { ILike, Repository } from 'typeorm';
+import { ILike, LessThanOrEqual, Repository } from 'typeorm';
 import {
   createNewsSchema,
   listNewsQuerySchema,
@@ -52,6 +52,7 @@ describe('NewsService', () => {
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     findAndCount: ReturnType<typeof vi.fn>;
+    find: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
@@ -68,6 +69,7 @@ describe('NewsService', () => {
       create: vi.fn((input) => input),
       save: vi.fn(async (input) => input),
       findAndCount: vi.fn().mockResolvedValue([[], 0]),
+      find: vi.fn().mockResolvedValue([]),
       findOne: vi.fn().mockResolvedValue(null),
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -343,6 +345,74 @@ describe('NewsService', () => {
 
     await expect(service.remove(idNoticia)).rejects.toThrow('Cloudinary caído');
     expect(newsRepo.delete).not.toHaveBeenCalled();
+  });
+
+  it('purga noticias vencidas eliminando imagen y fila', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-16T10:00:00.000Z'));
+    newsRepo.find.mockResolvedValueOnce([
+      {
+        id: 'old-1',
+        imageKey: 'news/old-1.png',
+        publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 'old-2',
+        imageKey: 'news/old-2.png',
+        publishedAt: new Date('2026-06-10T00:00:00.000Z'),
+      },
+    ]);
+
+    const result = await service.purgeExpired();
+
+    expect(newsRepo.find).toHaveBeenCalledWith({
+      where: {
+        publishedAt: LessThanOrEqual(new Date('2026-06-16T10:00:00.000Z')),
+      },
+      select: { id: true, imageKey: true, publishedAt: true },
+    });
+    expect(storage.deleteRequired).toHaveBeenCalledTimes(2);
+    expect(storage.deleteRequired).toHaveBeenNthCalledWith(1, 'news/old-1.png');
+    expect(storage.deleteRequired).toHaveBeenNthCalledWith(2, 'news/old-2.png');
+    expect(newsRepo.delete).toHaveBeenCalledTimes(2);
+    expect(newsRepo.delete).toHaveBeenNthCalledWith(1, { id: 'old-1' });
+    expect(newsRepo.delete).toHaveBeenNthCalledWith(2, { id: 'old-2' });
+    expect(result).toEqual({ detected: 2, deleted: 2, failed: 0 });
+  });
+
+  it('no elimina nada cuando no hay noticias vencidas', async () => {
+    newsRepo.find.mockResolvedValueOnce([]);
+
+    const result = await service.purgeExpired(new Date('2026-12-16T10:00:00.000Z'));
+
+    expect(storage.deleteRequired).not.toHaveBeenCalled();
+    expect(newsRepo.delete).not.toHaveBeenCalled();
+    expect(result).toEqual({ detected: 0, deleted: 0, failed: 0 });
+  });
+
+  it('si falla Cloudinary al purgar una noticia, no borra su fila y continúa con las demás', async () => {
+    newsRepo.find.mockResolvedValueOnce([
+      {
+        id: 'old-1',
+        imageKey: 'news/old-1.png',
+        publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 'old-2',
+        imageKey: 'news/old-2.png',
+        publishedAt: new Date('2026-01-02T00:00:00.000Z'),
+      },
+    ]);
+    storage.deleteRequired
+      .mockRejectedValueOnce(new Error('Cloudinary caído'))
+      .mockResolvedValueOnce(undefined);
+
+    const result = await service.purgeExpired(new Date('2026-12-16T10:00:00.000Z'));
+
+    expect(storage.deleteRequired).toHaveBeenCalledTimes(2);
+    expect(newsRepo.delete).toHaveBeenCalledTimes(1);
+    expect(newsRepo.delete).toHaveBeenCalledWith({ id: 'old-2' });
+    expect(result).toEqual({ detected: 2, deleted: 1, failed: 1 });
   });
 });
 
