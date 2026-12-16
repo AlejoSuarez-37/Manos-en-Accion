@@ -6,6 +6,11 @@ export type ContactRequest = {
   message: string;
 };
 
+export type MessageRequest = {
+  email: string;
+  message: string;
+};
+
 export type MockApiOptions = {
   contactMessage?: string;
   contactStatus?: number;
@@ -1036,6 +1041,7 @@ async function mockSettingsApi(page: Page) {
   const contact = {
     corporateEmail: "info@example.com",
     volunteerEmail: "voluntarios@example.com",
+    donationEmail: "donaciones@example.com",
   };
   let whatsappPhone: string | null = "5491112345678";
   let mercadoPago = {
@@ -1087,9 +1093,11 @@ async function mockSettingsApi(page: Page) {
     const body = route.request().postDataJSON() as {
       corporateEmail?: string;
       volunteerEmail?: string;
+      donationEmail?: string;
     };
     contact.corporateEmail = String(body.corporateEmail ?? "").trim();
     contact.volunteerEmail = String(body.volunteerEmail ?? "").trim();
+    contact.donationEmail = String(body.donationEmail ?? "").trim();
     await fulfillJson(route, contact);
   });
 
@@ -1316,6 +1324,8 @@ export async function mockAuthApi(
 
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const contactRequests: ContactRequest[] = [];
+  const volunteerRequests: MessageRequest[] = [];
+  const donationRequests: MessageRequest[] = [];
   const banners = await mockBannersApi(page);
   const news = await mockNewsApi(page, options);
   const focusAreas = await mockFocusAreasApi(page, options);
@@ -1344,8 +1354,46 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     });
   });
 
+  await page.route("**/api/contact/volunteer", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    volunteerRequests.push(route.request().postDataJSON() as MessageRequest);
+
+    if (options.contactStatus && options.contactStatus >= 400) {
+      await fulfillJson(route, { message: "Error" }, options.contactStatus);
+      return;
+    }
+
+    await fulfillJson(route, {
+      message: options.contactMessage ?? "Consulta enviada correctamente.",
+    });
+  });
+
+  await page.route("**/api/contact/donation", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    donationRequests.push(route.request().postDataJSON() as MessageRequest);
+
+    if (options.contactStatus && options.contactStatus >= 400) {
+      await fulfillJson(route, { message: "Error" }, options.contactStatus);
+      return;
+    }
+
+    await fulfillJson(route, {
+      message: options.contactMessage ?? "Consulta enviada correctamente.",
+    });
+  });
+
   return {
     contactRequests,
+    volunteerRequests,
+    donationRequests,
     banners: banners.banners,
     news: news.news,
     focusAreas: focusAreas.areas,

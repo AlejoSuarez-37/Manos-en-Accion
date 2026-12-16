@@ -31,6 +31,7 @@ describe("ConfiguracionManager", () => {
       contact: {
         corporateEmail: "info@example.com",
         volunteerEmail: "voluntarios@example.com",
+        donationEmail: "donaciones@example.com",
       },
       whatsappPhone: "5491112345678",
       donations: {
@@ -98,7 +99,11 @@ describe("ConfiguracionManager", () => {
     ).toHaveTextContent("No pudimos cargar la configuración del sitio.");
 
     mockedGetAdminSettings.mockResolvedValueOnce({
-      contact: { corporateEmail: null, volunteerEmail: null },
+      contact: {
+        corporateEmail: null,
+        volunteerEmail: null,
+        donationEmail: null,
+      },
       whatsappPhone: null,
       donations: {
         mercadoPago: { configured: false, updatedAt: null, source: null },

@@ -60,6 +60,7 @@ describe("settings", () => {
         contact: {
           corporateEmail: " info@example.com ",
           volunteerEmail: null,
+          donationEmail: " donaciones@example.com ",
         },
         whatsappPhone: "",
         donations: {
@@ -75,7 +76,11 @@ describe("settings", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(getAdminSettings()).resolves.toEqual({
-      contact: { corporateEmail: "info@example.com", volunteerEmail: null },
+      contact: {
+        corporateEmail: "info@example.com",
+        volunteerEmail: null,
+        donationEmail: "donaciones@example.com",
+      },
       whatsappPhone: null,
       donations: {
         mercadoPago: {
@@ -100,6 +105,7 @@ describe("settings", () => {
     await updateContactSettings({
       corporateEmail: "a@b.com",
       volunteerEmail: "c@d.com",
+      donationEmail: "e@f.com",
     });
     await updateWhatsAppSettings({ whatsappPhone: "54911" });
     await updateMercadoPagoSettings({ accessToken: "APP_USR-123" });
@@ -124,6 +130,7 @@ describe("settings", () => {
       JSON.stringify({
         corporateEmail: "a@b.com",
         volunteerEmail: "c@d.com",
+        donationEmail: "e@f.com",
       }),
     );
     expect(calls[1][0]).toMatch(/\/api\/settings\/whatsapp$/);

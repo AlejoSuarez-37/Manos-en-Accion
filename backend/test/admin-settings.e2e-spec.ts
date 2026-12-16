@@ -58,6 +58,7 @@ describe('Admin settings (e2e)', () => {
       .send({
         corporateEmail: 'empresa@example.com',
         volunteerEmail: 'voluntario@example.com',
+        donationEmail: 'donaciones@example.com',
       })
       .expect(401);
     await request(server)
@@ -73,6 +74,7 @@ describe('Admin settings (e2e)', () => {
       .send({
         corporateEmail: 'empresa@example.com',
         volunteerEmail: 'voluntario@example.com',
+        donationEmail: 'donaciones@example.com',
       })
       .expect(403);
     await editor.put('/api/settings/donations/transfer').send({}).expect(403);
@@ -86,6 +88,7 @@ describe('Admin settings (e2e)', () => {
     expect(response.body.contact).toEqual({
       corporateEmail: 'info@example.com',
       volunteerEmail: 'voluntarios@example.com',
+      donationEmail: 'donaciones@example.com',
     });
     expect(response.body.whatsappPhone).toBeNull();
     expect(response.body.donations.mercadoPago).toEqual({
@@ -97,7 +100,7 @@ describe('Admin settings (e2e)', () => {
     expect(JSON.stringify(response.body)).not.toContain('accessToken');
   });
 
-  it('updates both contact emails with normalized values', async () => {
+  it('updates the contact emails with normalized values', async () => {
     const admin = await signIn(adminEmail, adminPassword);
 
     const updated = await admin
@@ -105,12 +108,14 @@ describe('Admin settings (e2e)', () => {
       .send({
         corporateEmail: '  Alianzas@ManosEnAccion.org ',
         volunteerEmail: ' SUMATE@ManosEnAccion.org ',
+        donationEmail: ' DONAR@ManosEnAccion.org ',
       })
       .expect(200);
 
     expect(updated.body).toEqual({
       corporateEmail: 'alianzas@manosenaccion.org',
       volunteerEmail: 'sumate@manosenaccion.org',
+      donationEmail: 'donar@manosenaccion.org',
     });
 
     const response = await admin.get('/api/settings/admin').expect(200);
@@ -164,7 +169,11 @@ describe('Admin settings (e2e)', () => {
 
     await admin
       .put('/api/settings/contact')
-      .send({ corporateEmail: 'no-es-email', volunteerEmail: 'x@example.com' })
+      .send({
+        corporateEmail: 'no-es-email',
+        volunteerEmail: 'x@example.com',
+        donationEmail: 'donaciones@example.com',
+      })
       .expect(400);
     await admin
       .put('/api/settings/donations/transfer')

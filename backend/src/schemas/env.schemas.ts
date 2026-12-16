@@ -68,6 +68,7 @@ export const envSchema = z
     MAIL_FROM: optionalEmail('no-reply@example.com'),
     CONTACT_CORPORATE_EMAIL: optionalEmail('info@example.com'),
     CONTACT_VOLUNTEER_EMAIL: optionalEmail('voluntarios@example.com'),
+    CONTACT_DONATION_EMAIL: optionalEmail('donaciones@example.com'),
     PUBLIC_SITE_URL: publicSiteUrlSchema,
     SETTINGS_ENCRYPTION_KEY: settingsEncryptionKeySchema,
     MERCADOPAGO_ACCESS_TOKEN: optionalNonEmpty,
@@ -161,6 +162,7 @@ export const envSchema = z
         'MAIL_FROM',
         'CONTACT_CORPORATE_EMAIL',
         'CONTACT_VOLUNTEER_EMAIL',
+        'CONTACT_DONATION_EMAIL',
       ] as const) {
         if (!env[name]) {
           context.addIssue({
@@ -175,6 +177,7 @@ export const envSchema = z
         'MAIL_FROM',
         'CONTACT_CORPORATE_EMAIL',
         'CONTACT_VOLUNTEER_EMAIL',
+        'CONTACT_DONATION_EMAIL',
       ] as const) {
         if (/example\.(com|org)|change[-_]?me|placeholder/i.test(env[name])) {
           context.addIssue({

@@ -15,6 +15,7 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
     "Contacto",
     "Noticias",
     "Gastronomía con Propósito",
+    "Cómo sumar tus manos",
     "Administración",
   ]);
   await expect(

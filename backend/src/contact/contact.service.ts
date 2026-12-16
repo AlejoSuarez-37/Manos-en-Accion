@@ -10,11 +10,13 @@ import { randomUUID } from 'node:crypto';
 import { MAIL_SENDER, type MailSender } from '../mail/mail-sender.port.js';
 import type {
     CorporateContactDto,
+    DonationConsultationDto,
     VolunteerApplicationDto,
 } from '../schemas/contact.schemas.js';
 import { SETTING_KEYS } from '../settings/settings.keys.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { CorporateContactMail } from './mail/corporate-contact.mail.js';
+import { DonationConsultationMail } from './mail/donation-consultation.mail.js';
 import type { MailContent } from './mail/mail.types.js';
 import { VolunteerApplicationMail } from './mail/volunteer-application.mail.js';
 
@@ -46,6 +48,16 @@ export class ContactService {
         const to = await this.resolveRecipient(
             SETTING_KEYS.volunteerContactEmail,
             'CONTACT_VOLUNTEER_EMAIL',
+        );
+
+        return this.send(to, input.email, mail);
+    }
+
+    async sendDonation(input: DonationConsultationDto): Promise<ContactResult> {
+        const mail = DonationConsultationMail.build(input);
+        const to = await this.resolveRecipient(
+            SETTING_KEYS.donationContactEmail,
+            'CONTACT_DONATION_EMAIL',
         );
 
         return this.send(to, input.email, mail);

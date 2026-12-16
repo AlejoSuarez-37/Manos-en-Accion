@@ -16,6 +16,7 @@ interface AdminSettings {
     contact: {
         corporateEmail: string | null;
         volunteerEmail: string | null;
+        donationEmail: string | null;
     };
     whatsappPhone: string | null;
     donations: {
@@ -40,6 +41,7 @@ export class AdminSettingsController {
         const values = await this.settings.getMany([
             SETTING_KEYS.corporateContactEmail,
             SETTING_KEYS.volunteerContactEmail,
+            SETTING_KEYS.donationContactEmail,
             SETTING_KEYS.whatsappPhone,
             ...TRANSFER_SETTING_KEY_LIST,
         ]);
@@ -58,6 +60,9 @@ export class AdminSettingsController {
                 volunteerEmail:
                     toNullable(values[SETTING_KEYS.volunteerContactEmail]) ??
                     toNullable(this.config.get<string>('CONTACT_VOLUNTEER_EMAIL')),
+                donationEmail:
+                    toNullable(values[SETTING_KEYS.donationContactEmail]) ??
+                    toNullable(this.config.get<string>('CONTACT_DONATION_EMAIL')),
             },
             whatsappPhone: toNullable(values[SETTING_KEYS.whatsappPhone]),
             donations: {

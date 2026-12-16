@@ -1,5 +1,6 @@
 import {
     corporateContactSchema,
+    donationConsultationSchema,
     volunteerApplicationSchema,
 } from '../schemas/contact.schemas.js';
 
@@ -42,6 +43,24 @@ describe('contact schemas', () => {
         expect(
             volunteerApplicationSchema.safeParse({
                 email: 'voluntario@example.com',
+                message: '',
+            }).success,
+        ).toBe(false);
+    });
+
+    it('acepta una consulta de donaciones válida', () => {
+        expect(
+            donationConsultationSchema.safeParse({
+                email: 'donante@example.com',
+                message: '¿Cómo puedo donar?',
+            }).success,
+        ).toBe(true);
+    });
+
+    it('rechaza una consulta de donaciones sin mensaje', () => {
+        expect(
+            donationConsultationSchema.safeParse({
+                email: 'donante@example.com',
                 message: '',
             }).success,
         ).toBe(false);

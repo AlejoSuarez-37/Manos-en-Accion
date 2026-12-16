@@ -27,6 +27,9 @@ export default function ContactSettingsForm({
   const [volunteerEmail, setVolunteerEmail] = useState(
     initial.volunteerEmail ?? "",
   );
+  const [donationEmail, setDonationEmail] = useState(
+    initial.donationEmail ?? "",
+  );
   const [status, setStatus] = useState<Status>("idle");
   const [feedback, setFeedback] = useState<Feedback>(null);
 
@@ -50,12 +53,13 @@ export default function ContactSettingsForm({
 
     const corporate = corporateEmail.trim();
     const volunteer = volunteerEmail.trim();
+    const donation = donationEmail.trim();
 
-    if (!corporate || !volunteer) {
+    if (!corporate || !volunteer || !donation) {
       setStatus("error");
       setFeedback({
         kind: "error",
-        message: "Completá ambas casillas de correo.",
+        message: "Completá las tres casillas de correo.",
       });
       return;
     }
@@ -67,9 +71,11 @@ export default function ContactSettingsForm({
       const saved = await updateContactSettings({
         corporateEmail: corporate,
         volunteerEmail: volunteer,
+        donationEmail: donation,
       });
       setCorporateEmail(saved.corporateEmail);
       setVolunteerEmail(saved.volunteerEmail);
+      setDonationEmail(saved.donationEmail);
       setStatus("success");
       setFeedback({
         kind: "success",
@@ -96,8 +102,8 @@ export default function ContactSettingsForm({
     <section className="rounded-2xl border border-line bg-white p-6">
       <h2 className="font-serif text-xl text-foreground">Contacto</h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">
-        Elegí qué casillas reciben las consultas empresariales y las
-        postulaciones de voluntariado.
+        Elegí qué casillas reciben las consultas empresariales, las consultas
+        de voluntariado y las consultas sobre donaciones.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
@@ -128,7 +134,7 @@ export default function ContactSettingsForm({
               htmlFor="settings-volunteer-email"
               className="text-sm font-medium text-foreground"
             >
-              Correo para postulaciones de voluntariado
+              Correo para consultas de voluntariado
             </label>
             <input
               id="settings-volunteer-email"
@@ -139,6 +145,27 @@ export default function ContactSettingsForm({
               autoComplete="email"
               value={volunteerEmail}
               onChange={handleChange(setVolunteerEmail)}
+              disabled={isSaving}
+              className={fieldClassName}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="settings-donation-email"
+              className="text-sm font-medium text-foreground"
+            >
+              Correo para consultas sobre donaciones
+            </label>
+            <input
+              id="settings-donation-email"
+              name="donationEmail"
+              type="email"
+              required
+              maxLength={254}
+              autoComplete="email"
+              value={donationEmail}
+              onChange={handleChange(setDonationEmail)}
               disabled={isSaving}
               className={fieldClassName}
             />

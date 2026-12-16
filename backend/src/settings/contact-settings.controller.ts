@@ -19,6 +19,7 @@ import { SettingsService } from './settings.service.js';
 interface ContactSettings {
     corporateEmail: string | null;
     volunteerEmail: string | null;
+    donationEmail: string | null;
 }
 
 @Controller('api/settings/contact')
@@ -35,6 +36,7 @@ export class ContactSettingsController {
         const values = await this.settings.getMany([
             SETTING_KEYS.corporateContactEmail,
             SETTING_KEYS.volunteerContactEmail,
+            SETTING_KEYS.donationContactEmail,
         ]);
 
         return {
@@ -44,6 +46,9 @@ export class ContactSettingsController {
             volunteerEmail:
                 toNullable(values[SETTING_KEYS.volunteerContactEmail]) ??
                 toNullable(this.config.get<string>('CONTACT_VOLUNTEER_EMAIL')),
+            donationEmail:
+                toNullable(values[SETTING_KEYS.donationContactEmail]) ??
+                toNullable(this.config.get<string>('CONTACT_DONATION_EMAIL')),
         };
     }
 
@@ -65,6 +70,10 @@ export class ContactSettingsController {
                     key: SETTING_KEYS.volunteerContactEmail,
                     value: input.volunteerEmail,
                 },
+                {
+                    key: SETTING_KEYS.donationContactEmail,
+                    value: input.donationEmail,
+                },
             ],
             { updatedBy: user.id },
         );
@@ -72,6 +81,7 @@ export class ContactSettingsController {
         return {
             corporateEmail: input.corporateEmail,
             volunteerEmail: input.volunteerEmail,
+            donationEmail: input.donationEmail,
         };
     }
 }

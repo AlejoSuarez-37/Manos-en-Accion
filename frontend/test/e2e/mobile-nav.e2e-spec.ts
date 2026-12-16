@@ -21,6 +21,7 @@ test("abre el menú mobile y navega al taller destacado", async ({ page }) => {
     "Contacto",
     "Noticias",
     "Gastronomía con Propósito",
+    "Cómo sumar tus manos",
     "Administración",
   ]);
 
@@ -55,6 +56,17 @@ test("mantiene el header sin desbordes en mobile chico y desktop angosto", async
   expect(mobileOverflow).toBe(false);
 
   await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(
+    page.getByRole("button", { name: "Abrir menú de navegación" }),
+  ).toBeVisible();
+
+  const narrowOverflow = await page.locator("header").evaluate((element) => {
+    return element.scrollWidth > element.clientWidth;
+  });
+
+  expect(narrowOverflow).toBe(false);
+
+  await page.setViewportSize({ width: 1280, height: 768 });
   await expect(
     page.getByRole("navigation", { name: "Navegación principal" }),
   ).toBeVisible();

@@ -16,3 +16,22 @@ export function sendCorporateContact(input: CorporateContactInput) {
     body: JSON.stringify(input),
   });
 }
+
+export type VolunteerContactInput = {
+  email: string;
+  message: string;
+};
+
+export function sendVolunteerContact(input: VolunteerContactInput) {
+  return api<ContactResult>("/api/contact/volunteer", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function sendDonationContact(input: VolunteerContactInput) {
+  return api<ContactResult>("/api/contact/donation", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}

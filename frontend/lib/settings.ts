@@ -37,6 +37,7 @@ export type AdminSettings = {
   contact: {
     corporateEmail: string | null;
     volunteerEmail: string | null;
+    donationEmail: string | null;
   };
   whatsappPhone: string | null;
   donations: {
@@ -114,6 +115,7 @@ export async function getAdminSettings(): Promise<AdminSettings> {
     contact: {
       corporateEmail: toNullableText(settings.contact?.corporateEmail),
       volunteerEmail: toNullableText(settings.contact?.volunteerEmail),
+      donationEmail: toNullableText(settings.contact?.donationEmail),
     },
     whatsappPhone: toNullableText(settings.whatsappPhone),
     donations: {
@@ -130,7 +132,12 @@ export async function getAdminSettings(): Promise<AdminSettings> {
 export function updateContactSettings(input: {
   corporateEmail: string;
   volunteerEmail: string;
-}): Promise<{ corporateEmail: string; volunteerEmail: string }> {
+  donationEmail: string;
+}): Promise<{
+  corporateEmail: string;
+  volunteerEmail: string;
+  donationEmail: string;
+}> {
   return api("/api/settings/contact", {
     method: "PUT",
     body: JSON.stringify(input),

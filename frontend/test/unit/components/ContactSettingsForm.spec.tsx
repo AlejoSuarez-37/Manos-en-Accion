@@ -22,10 +22,11 @@ describe("ContactSettingsForm", () => {
     mockedUpdate.mockReset();
   });
 
-  it("envía ambas casillas y muestra la confirmación", async () => {
+  it("envía las tres casillas y muestra la confirmación", async () => {
     mockedUpdate.mockResolvedValue({
       corporateEmail: "alianzas@example.com",
       volunteerEmail: "sumate@example.com",
+      donationEmail: "donar@example.com",
     });
 
     render(
@@ -33,6 +34,7 @@ describe("ContactSettingsForm", () => {
         initial={{
           corporateEmail: "info@example.com",
           volunteerEmail: "voluntarios@example.com",
+          donationEmail: "donaciones@example.com",
         }}
       />,
     );
@@ -42,8 +44,12 @@ describe("ContactSettingsForm", () => {
       { target: { value: "alianzas@example.com" } },
     );
     fireEvent.change(
-      screen.getByLabelText("Correo para postulaciones de voluntariado"),
+      screen.getByLabelText("Correo para consultas de voluntariado"),
       { target: { value: "sumate@example.com" } },
+    );
+    fireEvent.change(
+      screen.getByLabelText("Correo para consultas sobre donaciones"),
+      { target: { value: "donar@example.com" } },
     );
     fireEvent.click(screen.getByRole("button", { name: "Guardar correos" }));
 
@@ -51,6 +57,7 @@ describe("ContactSettingsForm", () => {
       expect(mockedUpdate).toHaveBeenCalledWith({
         corporateEmail: "alianzas@example.com",
         volunteerEmail: "sumate@example.com",
+        donationEmail: "donar@example.com",
       });
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -61,7 +68,11 @@ describe("ContactSettingsForm", () => {
   it("avisa si falta una casilla", () => {
     render(
       <ContactSettingsForm
-        initial={{ corporateEmail: "info@example.com", volunteerEmail: null }}
+        initial={{
+          corporateEmail: "info@example.com",
+          volunteerEmail: null,
+          donationEmail: null,
+        }}
       />,
     );
 
@@ -70,7 +81,7 @@ describe("ContactSettingsForm", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Completá ambas casillas de correo.",
+      "Completá las tres casillas de correo.",
     );
     expect(mockedUpdate).not.toHaveBeenCalled();
   });

@@ -11,6 +11,7 @@ const navLinks = [
     label: "Gastronomía con Propósito",
     href: "/talleres/gastronomia-con-proposito",
   },
+  { label: "Cómo sumar tus manos", href: "/sumar_tus_manos" },
   { label: "Administración", href: "/login" },
 ];
 
@@ -29,12 +30,12 @@ export default function SiteHeader() {
             width={100}
             height={100}
             priority
-            className="h-16 w-16 rounded-xl object-contain lg:h-[100px] lg:w-[100px]"
+            className="h-16 w-16 rounded-xl object-contain xl:h-[100px] xl:w-[100px]"
           />
         </Link>
 
         <nav
-          className="hidden items-center gap-4 lg:flex xl:gap-6"
+          className="hidden items-center gap-4 xl:flex"
           aria-label="Navegación principal"
         >
           {navLinks.map((link) => (

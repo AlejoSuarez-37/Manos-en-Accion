@@ -15,7 +15,15 @@ export const volunteerApplicationSchema = z.object({
     message: messageSchema,
 });
 
+export const donationConsultationSchema = z.object({
+    email: senderEmailSchema,
+    message: messageSchema,
+});
+
 export type CorporateContactDto = z.infer<typeof corporateContactSchema>;
 export type VolunteerApplicationDto = z.infer<
     typeof volunteerApplicationSchema
+>;
+export type DonationConsultationDto = z.infer<
+    typeof donationConsultationSchema
 >;
