@@ -12,7 +12,6 @@ const navLinks = [
     href: "/talleres/gastronomia-con-proposito",
   },
   { label: "Cómo sumar tus manos", href: "/sumar_tus_manos" },
-  { label: "Administración", href: "/login" },
 ];
 
 export default function SiteHeader() {
