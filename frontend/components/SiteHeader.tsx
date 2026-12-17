@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import MobileNavMenu from "./MobileNavMenu";
+import SiteLogo from "./SiteLogo";
 
 const navLinks = [
   { label: "Ejes de acción", href: "/#ejes-de-accion" },
@@ -23,8 +23,7 @@ export default function SiteHeader() {
           className="flex shrink-0 items-center"
           aria-label="Manos en Acción — Inicio"
         >
-          <Image
-            src="/logo.jpg"
+          <SiteLogo
             alt="Manos en Acción"
             width={100}
             height={100}

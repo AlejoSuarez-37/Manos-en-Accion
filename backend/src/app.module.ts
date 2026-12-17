@@ -34,8 +34,13 @@ import { CreateAppSettingsTable1796428800000 } from './migrations/1796428800000-
 import { ReplaceNewsCategories1796515200000 } from './migrations/1796515200000-ReplaceNewsCategories.js';
 import { CreateMissionVisionTable1797465600000 } from './migrations/1797465600000-CreateMissionVisionTable.js';
 import { AddNewsPublishedAtIndex1796601600000 } from './migrations/1796601600000-AddNewsPublishedAtIndex.js';
+import { CreateSiteLogoTable1797552000000 } from './migrations/1797552000000-CreateSiteLogoTable.js';
+import { CreateSocialLinksTable1797640000000 } from './migrations/1797640000000-CreateSocialLinksTable.js';
+import { AddUniqueSocialLinkIcon1797720000000 } from './migrations/1797720000000-AddUniqueSocialLinkIcon.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { MissionVisionModule } from './mission-vision/mission-vision.module.js';
+import { SiteLogoModule } from './site-logo/site-logo.module.js';
+import { SocialLinksModule } from './social-links/social-links.module.js';
 import { DonationsModule } from './donations/donations.module.js';
 
 @Module({
@@ -74,6 +79,9 @@ import { DonationsModule } from './donations/donations.module.js';
             ReplaceNewsCategories1796515200000,
             CreateMissionVisionTable1797465600000,
             AddNewsPublishedAtIndex1796601600000,
+            CreateSiteLogoTable1797552000000,
+            CreateSocialLinksTable1797640000000,
+            AddUniqueSocialLinkIcon1797720000000,
           ],
           migrationsRun: true,
           dropSchema: isTest,
@@ -107,6 +115,8 @@ import { DonationsModule } from './donations/donations.module.js';
     ContactModule,
     SettingsModule,
     MissionVisionModule,
+    SiteLogoModule,
+    SocialLinksModule,
     DonationsModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],
