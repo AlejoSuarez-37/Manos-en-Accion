@@ -19,6 +19,7 @@ const expectedLabels = [
   "Contacto",
   "Noticias",
   "Gastronomía con Propósito",
+  "¿Quienes nos Ayudan?",
   "Cómo sumar tus manos",
 ];
 
@@ -28,6 +29,7 @@ const expectedHrefs = [
   "/#contacto",
   "/noticias",
   "/talleres/gastronomia-con-proposito",
+  "/#aliados",
   "/sumar_tus_manos",
 ];
 

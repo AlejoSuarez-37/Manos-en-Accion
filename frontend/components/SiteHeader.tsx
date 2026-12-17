@@ -11,6 +11,7 @@ const navLinks = [
     label: "Gastronomía con Propósito",
     href: "/talleres/gastronomia-con-proposito",
   },
+  { label: "¿Quienes nos Ayudan?", href: "/#aliados" },
   { label: "Cómo sumar tus manos", href: "/sumar_tus_manos" },
 ];
 
