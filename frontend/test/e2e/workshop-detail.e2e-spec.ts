@@ -28,10 +28,10 @@ test("muestra el detalle del taller, su eje y los otros talleres", async ({
     page.getByRole("heading", { name: "Más talleres de Educación" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Ver taller: Taller de arte" }),
+    page.getByRole("link", { name: "Ver programa: Taller de arte" }),
   ).toHaveAttribute("href", "/talleres/arte");
   await expect(
-    page.getByRole("link", { name: "Ver taller: Taller de huerta" }),
+    page.getByRole("link", { name: "Ver programa: Taller de huerta" }),
   ).toHaveCount(0);
 });
 

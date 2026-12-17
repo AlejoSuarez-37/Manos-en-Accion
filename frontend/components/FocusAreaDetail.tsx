@@ -129,7 +129,7 @@ function WorkshopRow({ workshop }: { workshop: PublicWorkshop }) {
           href={`/talleres/${workshop.id}`}
           className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue transition-colors hover:text-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
         >
-          Ver taller
+          Ver programa
           <ArrowUpRightIcon className="h-4 w-4" />
         </Link>
       </div>

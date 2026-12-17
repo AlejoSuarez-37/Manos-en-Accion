@@ -183,7 +183,7 @@ function RelatedWorkshopCard({ workshop }: { workshop: PublicWorkshop }) {
     <article>
       <Link
         href={`/talleres/${workshop.id}`}
-        aria-label={`Ver taller: ${workshop.title}`}
+        aria-label={`Ver programa: ${workshop.title}`}
         className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line/60 bg-background shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
       >
         <div className="relative aspect-[4/3] overflow-hidden bg-tint">
@@ -204,7 +204,7 @@ function RelatedWorkshopCard({ workshop }: { workshop: PublicWorkshop }) {
             {workshop.description}
           </p>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue">
-            Ver taller
+            Ver programa
             <ArrowUpRightIcon className="h-4 w-4" />
           </span>
         </div>
