@@ -26,6 +26,15 @@ export const BANNER_IMAGE_RULE: ImageRule = {
   folder: 'banners',
 };
 
+export const SITE_LOGO_IMAGE_RULE: ImageRule = {
+  allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
+  maxBytes: 5 * 1024 * 1024,
+  width: 1000,
+  height: 1000,
+  folder: 'site-logo',
+  crop: 'limit',
+};
+
 export const WORKSHOP_IMAGE_RULE: ImageRule = {
   allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
   maxBytes: 5 * 1024 * 1024,
