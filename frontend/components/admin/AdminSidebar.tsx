@@ -139,6 +139,15 @@ export default function AdminSidebar({ role }: { role: AuthRole }) {
           </Link>
 
           <Link
+            href="/admin/quienes-somos"
+            onClick={closeMenu}
+            className={`${itemClassName} hover:bg-white/10`}
+          >
+            <InfoIcon className="h-4 w-4" />
+            Quiénes somos
+          </Link>
+
+          <Link
             href="/admin/equipo"
             onClick={closeMenu}
             className={`${itemClassName} hover:bg-white/10`}
@@ -307,6 +316,25 @@ function FocusAreaIcon({ className }: { className?: string }) {
       <circle cx="12" cy="12" r="8" />
       <circle cx="12" cy="12" r="3" />
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  );
+}
+
+function InfoIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 7.5h.01" />
     </svg>
   );
 }

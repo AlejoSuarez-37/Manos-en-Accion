@@ -32,8 +32,10 @@ import { ContactModule } from './contact/contact.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { CreateAppSettingsTable1796428800000 } from './migrations/1796428800000-CreateAppSettingsTable.js';
 import { ReplaceNewsCategories1796515200000 } from './migrations/1796515200000-ReplaceNewsCategories.js';
+import { CreateMissionVisionTable1797465600000 } from './migrations/1797465600000-CreateMissionVisionTable.js';
 import { AddNewsPublishedAtIndex1796601600000 } from './migrations/1796601600000-AddNewsPublishedAtIndex.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { MissionVisionModule } from './mission-vision/mission-vision.module.js';
 import { DonationsModule } from './donations/donations.module.js';
 
 @Module({
@@ -70,6 +72,7 @@ import { DonationsModule } from './donations/donations.module.js';
             AddPositionToTeamFocusAreasWorkshops1795910400000,
             CreateAppSettingsTable1796428800000,
             ReplaceNewsCategories1796515200000,
+            CreateMissionVisionTable1797465600000,
             AddNewsPublishedAtIndex1796601600000,
           ],
           migrationsRun: true,
@@ -103,6 +106,7 @@ import { DonationsModule } from './donations/donations.module.js';
     BannersModule,
     ContactModule,
     SettingsModule,
+    MissionVisionModule,
     DonationsModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],

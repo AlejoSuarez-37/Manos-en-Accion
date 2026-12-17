@@ -35,6 +35,9 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
     page.getByRole("link", { name: "Ejes de Acción" }),
   ).toHaveAttribute("href", "/admin/ejes");
   await expect(
+    page.getByRole("link", { name: "Quiénes somos" }),
+  ).toHaveAttribute("href", "/admin/quienes-somos");
+  await expect(
     page.getByRole("link", { name: "Miembros del Equipo" }),
   ).toHaveAttribute("href", "/admin/equipo");
   await expect(
@@ -77,6 +80,9 @@ test("no muestra Configuración cuando la sesión es de editor", async ({
   await expect(page).toHaveURL(/\/admin\/banners$/);
   await expect(
     page.getByRole("link", { name: "Banners" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Quiénes somos" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Configuración" }),
