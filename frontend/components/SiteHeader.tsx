@@ -3,14 +3,14 @@ import MobileNavMenu from "./MobileNavMenu";
 import SiteLogo from "./SiteLogo";
 
 const navLinks = [
-  { label: "Ejes de Acción", href: "/#ejes-de-accion" },
+  { label: "¿Qué hacemos?", href: "/#ejes-de-accion" },
   {
     label: "Gastronomía con Propósito",
     href: "/talleres/gastronomia-con-proposito",
   },
   { label: "¿Quiénes Somos?", href: "/#quienes-somos" },
-  { label: "¿Quiénes nos Ayudan?", href: "/#aliados" },
-  { label: "Cómo Sumar tus Manos", href: "/sumar_tus_manos" },
+  { label: "¿Quiénes nos acompañan?", href: "/#aliados" },
+  { label: "¿Cómo Sumar tus Manos?", href: "/sumar_tus_manos" },
 ];
 
 export default function SiteHeader() {
