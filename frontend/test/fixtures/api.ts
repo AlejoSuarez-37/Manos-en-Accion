@@ -17,6 +17,8 @@ export type MockApiOptions = {
   emptyMissionVision?: boolean;
   focusAreaStatus?: number;
   newsStatus?: number;
+  siteLogo?: string | null;
+  socialLinks?: MockSocialLink[] | null;
 };
 
 export type AuthUser = {
@@ -1041,6 +1043,263 @@ async function mockSponsorsApi(page: Page) {
   return { sponsors };
 }
 
+type MockSocialLink = {
+  id: string;
+  position: number;
+  name: string;
+  url: string;
+  icon:
+    | "youtube"
+    | "instagram"
+    | "facebook"
+    | "x"
+    | "linkedin"
+    | "tiktok"
+    | "whatsapp"
+    | "web"
+    | "other";
+};
+
+const socialLinksSeed: MockSocialLink[] = [
+  {
+    id: "social-1",
+    position: 1,
+    name: "YouTube",
+    url: "https://www.youtube.com/user/MANOSENACCIONARG",
+    icon: "youtube",
+  },
+  {
+    id: "social-2",
+    position: 2,
+    name: "Instagram",
+    url: "https://www.instagram.com/manosenaccion/",
+    icon: "instagram",
+  },
+  {
+    id: "social-3",
+    position: 3,
+    name: "X",
+    url: "https://x.com/manosenaccion",
+    icon: "x",
+  },
+  {
+    id: "social-4",
+    position: 4,
+    name: "Facebook",
+    url: "https://www.facebook.com/manosenaccion/",
+    icon: "facebook",
+  },
+];
+
+function sortedSocialLinks(links: MockSocialLink[]): MockSocialLink[] {
+  return [...links].sort(
+    (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+  );
+}
+
+async function mockSocialLinksApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  const links: MockSocialLink[] =
+    options.socialLinks === null
+      ? []
+      : (options.socialLinks ?? socialLinksSeed).map((link) => ({ ...link }));
+  let sequence = links.length;
+
+  await page.route(
+    (url) => url.pathname === "/social-links",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          url?: string;
+          icon?: MockSocialLink["icon"];
+        };
+        const icon = body.icon ?? "other";
+
+        if (icon !== "other" && links.some((link) => link.icon === icon)) {
+          await fulfillJson(
+            route,
+            { message: "Ya existe una red social con ese ícono" },
+            409,
+          );
+          return;
+        }
+
+        sequence += 1;
+        const created: MockSocialLink = {
+          id: `social-${sequence}`,
+          position: Math.max(...links.map((item) => item.position), 0) + 1,
+          name: String(body.name ?? "Red social").trim(),
+          url: String(body.url ?? "").trim(),
+          icon,
+        };
+        links.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, sortedSocialLinks(links));
+    },
+  );
+
+  await page.route(
+    (url) => /^\/social-links\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").pop() ?? "",
+      );
+      const current = links.find((link) => link.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          url?: string;
+          icon?: MockSocialLink["icon"];
+          position?: number;
+        };
+
+        if (
+          body.icon !== undefined &&
+          body.icon !== "other" &&
+          links.some(
+            (link) => link.id !== current.id && link.icon === body.icon,
+          )
+        ) {
+          await fulfillJson(
+            route,
+            { message: "Ya existe una red social con ese ícono" },
+            409,
+          );
+          return;
+        }
+
+        if (body.name !== undefined) current.name = String(body.name).trim();
+        if (body.url !== undefined) current.url = String(body.url).trim();
+        if (body.icon !== undefined) current.icon = body.icon;
+        if (body.position !== undefined) current.position = body.position;
+
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        links.splice(links.indexOf(current), 1);
+        links.forEach((link) => {
+          if (link.position > current.position) link.position -= 1;
+        });
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { links };
+}
+
+type MockSiteLogo = {
+  imageUrl: string | null;
+  updatedAt: string | null;
+};
+
+async function mockSiteLogoApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  const customLogoVariants = [
+    "/file.svg",
+    "/next.svg",
+    "/vercel.svg",
+    "/window.svg",
+  ];
+  let currentImageUrl: string | null = options.siteLogo ?? null;
+  let sequence = 0;
+
+  const currentLogo = (): MockSiteLogo => ({
+    imageUrl: currentImageUrl,
+    updatedAt: currentImageUrl ? new Date().toISOString() : null,
+  });
+
+  await page.route(
+    (url) => url.pathname === "/site-logo",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        if (currentImageUrl) {
+          await fulfillJson(
+            route,
+            { message: "El logo del sitio ya fue cargado" },
+            409,
+          );
+          return;
+        }
+
+        currentImageUrl =
+          customLogoVariants[sequence % customLogoVariants.length];
+        sequence += 1;
+        await fulfillJson(route, currentLogo(), 201);
+        return;
+      }
+
+      if (method === "PATCH") {
+        if (!currentImageUrl) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        currentImageUrl =
+          customLogoVariants[sequence % customLogoVariants.length];
+        sequence += 1;
+        await fulfillJson(route, currentLogo());
+        return;
+      }
+
+      if (method === "DELETE") {
+        if (!currentImageUrl) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        currentImageUrl = null;
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, currentLogo());
+    },
+  );
+
+  return { getSiteLogo: () => currentLogo() };
+}
+
 async function mockMissionVisionApi(
   page: Page,
   options: MockApiOptions = {},
@@ -1442,6 +1701,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const focusAreas = await mockFocusAreasApi(page, options);
   const team = await mockTeamMembersApi(page);
   const missionVision = await mockMissionVisionApi(page, options);
+  const siteLogo = await mockSiteLogoApi(page, options);
+  const socialLinks = await mockSocialLinksApi(page, options);
   const sponsors = await mockSponsorsApi(page);
   const settings = await mockSettingsApi(page);
   const users = await mockUsersApi(page);
@@ -1513,6 +1774,10 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     get missionVision() {
       return missionVision.getMissionVision();
     },
+    get siteLogo() {
+      return siteLogo.getSiteLogo();
+    },
+    socialLinks: socialLinks.links,
     sponsors: sponsors.sponsors,
     settings: settings.contact,
     users: users.users,

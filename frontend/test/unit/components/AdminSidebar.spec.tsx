@@ -30,6 +30,12 @@ describe("AdminSidebar", () => {
       screen.getByRole("link", { name: "Banners" }),
     ).toHaveAttribute("href", "/admin/banners");
     expect(
+      screen.getByRole("link", { name: "Logo del sitio" }),
+    ).toHaveAttribute("href", "/admin/logo");
+    expect(
+      screen.getByRole("link", { name: "Redes sociales" }),
+    ).toHaveAttribute("href", "/admin/redes");
+    expect(
       screen.getByRole("link", { name: "Noticias" }),
     ).toHaveAttribute("href", "/admin/noticias");
     expect(
@@ -70,6 +76,12 @@ describe("AdminSidebar", () => {
     expect(
       screen.getByRole("link", { name: "Quiénes somos" }),
     ).toHaveAttribute("href", "/admin/quienes-somos");
+    expect(
+      screen.getByRole("link", { name: "Logo del sitio" }),
+    ).toHaveAttribute("href", "/admin/logo");
+    expect(
+      screen.getByRole("link", { name: "Redes sociales" }),
+    ).toHaveAttribute("href", "/admin/redes");
   });
 
   it("abre y cierra el menú mobile", () => {

@@ -1,7 +1,17 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import SiteHeader from "@/components/SiteHeader";
+import { getSiteLogo } from "@/lib/site-logo";
+
+const siteLogoApi = vi.hoisted(() => ({ getSiteLogo: vi.fn() }));
+
+vi.mock("@/lib/site-logo", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/site-logo")>();
+  return { ...actual, ...siteLogoApi };
+});
+
+const mockedGetSiteLogo = vi.mocked(getSiteLogo);
 
 const expectedLabels = [
   "Ejes de acción",
@@ -22,6 +32,14 @@ const expectedHrefs = [
 ];
 
 describe("SiteHeader", () => {
+  beforeEach(() => {
+    mockedGetSiteLogo.mockReset();
+    mockedGetSiteLogo.mockResolvedValue({
+      imageUrl: null,
+      updatedAt: null,
+    });
+  });
+
   it("muestra la navegación en el orden y con los hrefs esperados", () => {
     render(<SiteHeader />);
 
@@ -46,6 +64,22 @@ describe("SiteHeader", () => {
     expect(
       screen.getByRole("link", { name: "Quiero donar" }),
     ).toHaveAttribute("href", "/donaciones");
+  });
+
+  it("usa el logo personalizado cuando el sitio lo tiene configurado", async () => {
+    mockedGetSiteLogo.mockResolvedValue({
+      imageUrl: "https://cdn.test/site-logo/logo.png",
+      updatedAt: "2026-01-15T12:00:00.000Z",
+    });
+
+    render(<SiteHeader />);
+
+    await waitFor(() => {
+      expect(screen.getByAltText("Manos en Acción")).toHaveAttribute(
+        "src",
+        "https://cdn.test/site-logo/logo.png",
+      );
+    });
   });
 
   it("abre el menú mobile con los mismos links y lo cierra al navegar", async () => {
