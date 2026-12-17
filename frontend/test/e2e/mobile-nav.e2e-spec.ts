@@ -19,7 +19,7 @@ test("abre el menú mobile y navega al taller destacado", async ({ page }) => {
     "Ejes de Acción",
     "Gastronomía con Propósito",
     "¿Quiénes Somos?",
-    "¿Quienes nos Ayudan?",
+    "¿Quiénes nos Ayudan?",
     "Cómo Sumar tus Manos",
   ]);
 

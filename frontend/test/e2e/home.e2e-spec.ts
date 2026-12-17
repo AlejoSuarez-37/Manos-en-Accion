@@ -13,7 +13,7 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
     "Ejes de Acción",
     "Gastronomía con Propósito",
     "¿Quiénes Somos?",
-    "¿Quienes nos Ayudan?",
+    "¿Quiénes nos Ayudan?",
     "Cómo Sumar tus Manos",
   ]);
   await expect(
@@ -26,7 +26,7 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
     nav.getByRole("link", { name: "¿Quiénes Somos?" }),
   ).toHaveAttribute("href", "/#quienes-somos");
   await expect(
-    nav.getByRole("link", { name: "¿Quienes nos Ayudan?" }),
+    nav.getByRole("link", { name: "¿Quiénes nos Ayudan?" }),
   ).toHaveAttribute("href", "/#aliados");
 
   await expect(

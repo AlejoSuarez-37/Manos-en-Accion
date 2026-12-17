@@ -9,7 +9,7 @@ const navLinks = [
     href: "/talleres/gastronomia-con-proposito",
   },
   { label: "¿Quiénes Somos?", href: "/#quienes-somos" },
-  { label: "¿Quienes nos Ayudan?", href: "/#aliados" },
+  { label: "¿Quiénes nos Ayudan?", href: "/#aliados" },
   { label: "Cómo Sumar tus Manos", href: "/sumar_tus_manos" },
 ];
 
