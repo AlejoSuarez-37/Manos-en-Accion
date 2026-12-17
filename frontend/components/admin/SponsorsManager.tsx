@@ -16,18 +16,12 @@ import {
   getSponsors,
   updateSponsor,
   type PublicSponsor,
-  type SponsorCategory,
 } from "@/lib/sponsors";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_NAME = 120;
 const MAX_URL = 2048;
-
-const categoryOptions: { value: SponsorCategory; label: string }[] = [
-  { value: "corporate_support", label: "Apoyo Corporativo" },
-  { value: "friend_organizations", label: "ONGs y Organismos Amigos" },
-];
 
 type LoadStatus = "loading" | "ready" | "error";
 type Feedback = { kind: "success" | "error"; message: string } | null;
@@ -50,7 +44,6 @@ export default function SponsorsManager() {
   const [attempt, setAttempt] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<SponsorCategory>("corporate_support");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -173,7 +166,6 @@ export default function SponsorsManager() {
   function startEdit(sponsor: PublicSponsor) {
     setEditingId(sponsor.id);
     setName(sponsor.name);
-    setCategory(sponsor.category);
     setWebsiteUrl(sponsor.websiteUrl ?? "");
     setExistingImageUrl(sponsor.imageUrl);
     clearImage();
@@ -226,7 +218,6 @@ export default function SponsorsManager() {
     try {
       const input = {
         name: trimmedName,
-        category,
         websiteUrl: trimmedUrl || null,
       };
 
@@ -301,11 +292,6 @@ export default function SponsorsManager() {
   const selectedSponsor = sponsors.find((item) => item.id === selectedId);
   const imagePreview = previewUrl || existingImageUrl;
 
-  const groups = categoryOptions.map((option) => ({
-    ...option,
-    items: sponsors.filter((sponsor) => sponsor.category === option.value),
-  }));
-
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-10 lg:px-8">
       <header>
@@ -316,8 +302,8 @@ export default function SponsorsManager() {
           Marcas y patrocinadores
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">
-          Cargá y editá los logos de las marcas aliadas y organizaciones
-          amigas, y definí la categoría en la que se muestran en la landing.
+          Cargá y editá los logos de las marcas aliadas que se muestran en el
+          carrusel “Nuestros Padrinos” de la landing.
         </p>
       </header>
 
@@ -372,30 +358,6 @@ export default function SponsorsManager() {
           </div>
 
           <div>
-            <label
-              htmlFor="marca-category"
-              className="text-sm font-medium text-foreground"
-            >
-              Categoría
-            </label>
-            <select
-              id="marca-category"
-              value={category}
-              onChange={(event) =>
-                setCategory(event.target.value as SponsorCategory)
-              }
-              disabled={saving}
-              className="mt-2 block w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-foreground outline-none focus:border-brand-blue disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {categoryOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
             <label
               htmlFor="marca-website"
               className="text-sm font-medium text-foreground"
@@ -590,76 +552,60 @@ export default function SponsorsManager() {
         ) : null}
 
         {status === "ready" && sponsors.length > 0 ? (
-          <div className="mt-6 flex flex-col gap-8">
-            {groups.map((group) => (
-              <div key={group.value}>
-                <h3 className="font-serif text-lg text-foreground">
-                  {group.label}
-                </h3>
+          <ul className="mt-6 flex snap-x gap-4 overflow-x-auto pb-3">
+            {sponsors.map((sponsor) => {
+              const selected = sponsor.id === selectedId;
 
-                {group.items.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted">
-                    Sin marcas en esta categoría.
-                  </p>
-                ) : (
-                  <ul className="mt-3 flex snap-x gap-4 overflow-x-auto pb-3">
-                    {group.items.map((sponsor) => {
-                      const selected = sponsor.id === selectedId;
+              return (
+                <li
+                  key={sponsor.id}
+                  className={`snap-start shrink-0 rounded-xl border-2 bg-background p-2 transition-colors ${
+                    selected
+                      ? "border-brand-blue ring-2 ring-brand-blue/20"
+                      : "border-transparent hover:border-line"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(sponsor.id);
+                      setConfirmDelete(false);
+                    }}
+                    aria-pressed={selected}
+                    aria-label={`Seleccionar marca ${sponsor.name}`}
+                    className="block w-56 cursor-pointer text-left"
+                  >
+                    <span className="relative block h-24 w-full overflow-hidden rounded-lg border border-line bg-white">
+                      <Image
+                        src={sponsor.imageUrl}
+                        alt={sponsor.name}
+                        fill
+                        sizes="224px"
+                        className="object-contain p-3"
+                      />
+                    </span>
+                    <span className="mt-2 block truncate text-sm font-semibold text-foreground">
+                      {sponsor.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-muted">
+                      {sponsor.websiteUrl ?? "Sin enlace web"}
+                    </span>
+                  </button>
 
-                      return (
-                        <li
-                          key={sponsor.id}
-                          className={`snap-start shrink-0 rounded-xl border-2 bg-background p-2 transition-colors ${
-                            selected
-                              ? "border-brand-blue ring-2 ring-brand-blue/20"
-                              : "border-transparent hover:border-line"
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedId(sponsor.id);
-                              setConfirmDelete(false);
-                            }}
-                            aria-pressed={selected}
-                            aria-label={`Seleccionar marca ${sponsor.name}`}
-                            className="block w-56 cursor-pointer text-left"
-                          >
-                            <span className="relative block h-24 w-full overflow-hidden rounded-lg border border-line bg-white">
-                              <Image
-                                src={sponsor.imageUrl}
-                                alt={sponsor.name}
-                                fill
-                                sizes="224px"
-                                className="object-contain p-3"
-                              />
-                            </span>
-                            <span className="mt-2 block truncate text-sm font-semibold text-foreground">
-                              {sponsor.name}
-                            </span>
-                            <span className="mt-0.5 block truncate text-xs text-muted">
-                              {sponsor.websiteUrl ?? "Sin enlace web"}
-                            </span>
-                          </button>
-
-                          {sponsor.websiteUrl ? (
-                            <a
-                              href={sponsor.websiteUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mt-2 inline-flex text-xs font-semibold text-brand-blue hover:text-brand-blue-dark"
-                            >
-                              Ver sitio
-                            </a>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
+                  {sponsor.websiteUrl ? (
+                    <a
+                      href={sponsor.websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex text-xs font-semibold text-brand-blue hover:text-brand-blue-dark"
+                    >
+                      Ver sitio
+                    </a>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         ) : null}
       </section>
     </div>

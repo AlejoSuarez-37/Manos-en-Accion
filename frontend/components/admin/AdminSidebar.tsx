@@ -180,7 +180,7 @@ export default function AdminSidebar({ role }: { role: AuthRole }) {
             className={`${itemClassName} hover:bg-white/10`}
           >
             <SponsorIcon className="h-4 w-4" />
-            Marcas y Patrocinadores
+            Nuestros Padrinos
           </Link>
 
           {role === "admin" ? (

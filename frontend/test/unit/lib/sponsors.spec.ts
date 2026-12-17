@@ -9,7 +9,6 @@ import {
 const sponsor = {
   id: "sponsor-1",
   name: "NORTE",
-  category: "corporate_support" as const,
   websiteUrl: "https://example.com/norte",
   imageUrl: "/logo.jpg",
 };
@@ -35,20 +34,6 @@ describe("sponsors", () => {
     );
   });
 
-  it("filtra el listado por categoría", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse([sponsor]));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(
-      getSponsors("corporate_support"),
-    ).resolves.toEqual([sponsor]);
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringMatching(/\/sponsors\?category=corporate_support$/),
-      expect.anything(),
-    );
-  });
-
   it("propaga el error de la API", async () => {
     vi.stubGlobal(
       "fetch",
@@ -67,7 +52,6 @@ describe("sponsors", () => {
       createSponsor(
         {
           name: "NORTE",
-          category: "corporate_support",
           websiteUrl: "https://example.com/norte",
         },
         file,
@@ -82,7 +66,6 @@ describe("sponsors", () => {
     );
     expect(init.method).toBe("POST");
     expect(body.get("name")).toBe("NORTE");
-    expect(body.get("category")).toBe("corporate_support");
     expect(body.get("websiteUrl")).toBe("https://example.com/norte");
     expect(body.get("image")).toBe(file);
   });
@@ -95,7 +78,6 @@ describe("sponsors", () => {
 
     await updateSponsor("sponsor-1", {
       name: "NORTE",
-      category: "corporate_support",
       websiteUrl: null,
     });
 

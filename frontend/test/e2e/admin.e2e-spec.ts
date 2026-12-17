@@ -41,7 +41,7 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
     page.getByRole("link", { name: "Miembros del Equipo" }),
   ).toHaveAttribute("href", "/admin/equipo");
   await expect(
-    page.getByRole("link", { name: "Marcas y Patrocinadores" }),
+    page.getByRole("link", { name: "Nuestros Padrinos" }),
   ).toHaveAttribute("href", "/admin/marcas");
   await expect(
     page.getByRole("link", { name: "Configuración" }),

@@ -35,7 +35,6 @@ const mockedDeleteSponsor = vi.mocked(deleteSponsor);
 const north: PublicSponsor = {
   id: "sponsor-1",
   name: "NORTE",
-  category: "corporate_support",
   websiteUrl: "https://example.com/norte",
   imageUrl: "/logo.jpg",
 };
@@ -43,7 +42,6 @@ const north: PublicSponsor = {
 const puentes: PublicSponsor = {
   id: "sponsor-2",
   name: "Red Puentes",
-  category: "friend_organizations",
   websiteUrl: null,
   imageUrl: "/logo.jpg",
 };
@@ -76,17 +74,11 @@ describe("SponsorsManager", () => {
     });
   });
 
-  it("carga y agrupa las marcas por categoría", async () => {
+  it("carga las marcas", async () => {
     render(<SponsorsManager />);
 
     expect(await screen.findByText("NORTE")).toBeInTheDocument();
     expect(screen.getByText("Red Puentes")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Apoyo Corporativo" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "ONGs y Organismos Amigos" }),
-    ).toBeInTheDocument();
     expect(mockedGetSponsors).toHaveBeenCalledTimes(1);
   });
 
@@ -154,10 +146,6 @@ describe("SponsorsManager", () => {
     fireEvent.change(screen.getByLabelText("Nombre"), {
       target: { value: "Marca Nueva" },
     });
-    await user.selectOptions(
-      screen.getByLabelText("Categoría"),
-      "friend_organizations",
-    );
     fireEvent.change(screen.getByLabelText("Sitio web (opcional)"), {
       target: { value: "https://example.com/nueva" },
     });
@@ -168,16 +156,12 @@ describe("SponsorsManager", () => {
     expect(mockedCreateSponsor).toHaveBeenCalledWith(
       {
         name: "Marca Nueva",
-        category: "friend_organizations",
         websiteUrl: "https://example.com/nueva",
       },
       file,
     );
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Marca agregada correctamente.",
-    );
-    expect(screen.getByLabelText("Categoría")).toHaveValue(
-      "friend_organizations",
     );
   });
 
@@ -210,7 +194,6 @@ describe("SponsorsManager", () => {
       "sponsor-1",
       {
         name: "NORTE Renovado",
-        category: "corporate_support",
         websiteUrl: "https://example.com/norte",
       },
       null,

@@ -9,88 +9,60 @@ vi.mock("@/lib/sponsors", () => ({
 
 const mockedGetSponsors = vi.mocked(getSponsors);
 
-const corporate = Array.from({ length: 6 }, (_, index) => ({
-  id: `corporate-${index + 1}`,
-  name: index === 0 ? "NORTE" : `Empresa ${index + 1}`,
-  category: "corporate_support" as const,
+const sponsors = Array.from({ length: 6 }, (_, index) => ({
+  id: `sponsor-${index + 1}`,
+  name: index === 0 ? "NORTE" : `Marca ${index + 1}`,
   websiteUrl:
     index === 0 ? "https://example.com/norte" : null,
   imageUrl: "/logo.jpg",
 }));
-
-const friends = Array.from({ length: 6 }, (_, index) => ({
-  id: `friend-${index + 1}`,
-  name: index === 0 ? "RAÍZ" : `Organización ${index + 1}`,
-  category: "friend_organizations" as const,
-  websiteUrl:
-    index === 0 ? "https://example.com/raiz" : null,
-  imageUrl: "/logo.jpg",
-}));
-
-function mockByCategory(
-  corporateData = corporate,
-  friendsData = friends,
-) {
-  mockedGetSponsors.mockImplementation((category) =>
-    Promise.resolve(
-      category === "friend_organizations" ? friendsData : corporateData,
-    ),
-  );
-}
 
 describe("SponsorsSection", () => {
   beforeEach(() => {
     mockedGetSponsors.mockReset();
   });
 
-  it("muestra ambas categorías con sus logos y enlaces", async () => {
-    mockByCategory();
+  it("muestra el carrusel con sus logos y enlaces", async () => {
+    mockedGetSponsors.mockResolvedValue(sponsors);
     render(<SponsorsSection />);
 
     await screen.findByRole("button", {
-      name: "Apoyo Corporativo: marcas siguientes",
+      name: "Nuestros Padrinos: marcas siguientes",
     });
 
     expect(
-      screen.getByRole("heading", { name: "Apoyo Corporativo" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "ONGs y Organismos Amigos" }),
+      screen.getByRole("heading", { name: "Nuestros Padrinos" }),
     ).toBeInTheDocument();
 
     expect(
       screen.getAllByRole("link", { name: "NORTE (sitio externo)" })[0],
     ).toHaveAttribute("href", "https://example.com/norte");
-    expect(
-      screen.getAllByRole("link", { name: "RAÍZ (sitio externo)" })[0],
-    ).toHaveAttribute("href", "https://example.com/raiz");
 
     expect(screen.getAllByAltText("NORTE")).not.toHaveLength(0);
-    expect(screen.getAllByAltText("RAÍZ")).not.toHaveLength(0);
   });
 
   it("muestra las flechas cuando hay más marcas que las visibles", async () => {
-    mockByCategory();
+    mockedGetSponsors.mockResolvedValue(sponsors);
     render(<SponsorsSection />);
 
     expect(
       await screen.findByRole("button", {
-        name: "Apoyo Corporativo: marcas siguientes",
+        name: "Nuestros Padrinos: marcas siguientes",
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "ONGs y Organismos Amigos: marcas anteriores",
+        name: "Nuestros Padrinos: marcas anteriores",
       }),
     ).toBeInTheDocument();
   });
 
   it("repite el ciclo al avanzar varias veces con las flechas", async () => {
-    mockByCategory();
+    mockedGetSponsors.mockResolvedValue(sponsors);
     const { container } = render(<SponsorsSection />);
 
     const next = await screen.findByRole("button", {
-      name: "Apoyo Corporativo: marcas siguientes",
+      name: "Nuestros Padrinos: marcas siguientes",
     });
 
     const track = () =>
@@ -110,7 +82,7 @@ describe("SponsorsSection", () => {
   });
 
   it("muestra el estado vacío cuando no hay marcas", async () => {
-    mockByCategory([], []);
+    mockedGetSponsors.mockResolvedValue([]);
     render(<SponsorsSection />);
 
     expect(

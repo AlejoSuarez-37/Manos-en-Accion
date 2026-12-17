@@ -13,7 +13,7 @@ test("crea, edita y elimina marcas desde el panel dedicado", async ({
   await mockAuthApi(page, { authenticated: true });
   await page.goto("/admin/banners");
 
-  await page.getByRole("link", { name: "Marcas y Patrocinadores" }).click();
+  await page.getByRole("link", { name: "Nuestros Padrinos" }).click();
 
   await expect(page).toHaveURL(/\/admin\/marcas$/);
   await expect(
@@ -21,9 +21,6 @@ test("crea, edita y elimina marcas desde el panel dedicado", async ({
   ).toBeVisible();
 
   await page.getByLabel("Nombre", { exact: true }).fill("Marca Nueva");
-  await page
-    .getByLabel("Categoría")
-    .selectOption("friend_organizations");
   await page
     .getByLabel("Sitio web (opcional)")
     .fill("https://example.com/marca");
@@ -41,9 +38,6 @@ test("crea, edita y elimina marcas desde el panel dedicado", async ({
   await expect(
     page.getByRole("button", { name: "Seleccionar marca Marca Nueva" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Categoría")).toHaveValue(
-    "friend_organizations",
-  );
 
   await page
     .getByRole("button", { name: "Seleccionar marca Marca Nueva" })

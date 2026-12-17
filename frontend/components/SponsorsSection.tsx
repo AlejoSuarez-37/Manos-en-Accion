@@ -2,51 +2,29 @@
 
 import Image from "next/image";
 import { useEffect, useState, type TransitionEvent } from "react";
-import {
-  getSponsors,
-  type PublicSponsor,
-  type SponsorCategory,
-} from "@/lib/sponsors";
+import { getSponsors, type PublicSponsor } from "@/lib/sponsors";
 
 const ROTATION_MS = 3000;
 
-const categories: { category: SponsorCategory; title: string }[] = [
-  { category: "corporate_support", title: "Apoyo Corporativo" },
-  { category: "friend_organizations", title: "ONGs y Organismos Amigos" },
-];
+const TITLE = "Nuestros Padrinos";
 
 const sectionTitleClassName =
   "font-serif text-4xl leading-[1.05] text-foreground sm:text-5xl";
-const categoryTitleClassName =
-  "font-serif text-2xl text-foreground sm:text-3xl";
 
 type Status = "loading" | "ready" | "error";
 
-type Groups = Record<SponsorCategory, PublicSponsor[]>;
-
-const emptyGroups: Groups = {
-  corporate_support: [],
-  friend_organizations: [],
-};
-
 export default function SponsorsSection() {
-  const [groups, setGroups] = useState<Groups>(emptyGroups);
+  const [sponsors, setSponsors] = useState<PublicSponsor[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([
-      getSponsors("corporate_support"),
-      getSponsors("friend_organizations"),
-    ])
-      .then(([corporate, friends]) => {
+    getSponsors()
+      .then((data) => {
         if (cancelled) return;
-        setGroups({
-          corporate_support: corporate,
-          friend_organizations: friends,
-        });
+        setSponsors(data);
         setStatus("ready");
       })
       .catch(() => {
@@ -82,11 +60,7 @@ export default function SponsorsSection() {
     );
   }
 
-  const hasAny =
-    groups.corporate_support.length > 0 ||
-    groups.friend_organizations.length > 0;
-
-  if (status === "ready" && !hasAny) {
+  if (status === "ready" && sponsors.length === 0) {
     return (
       <section
         id="aliados"
@@ -107,17 +81,12 @@ export default function SponsorsSection() {
       className="scroll-mt-24 lg:scroll-mt-32"
     >
       <div className="flex flex-col gap-12">
-        {categories.map(({ category, title }, index) => (
-          <SponsorCarousel
-            key={category}
-            title={title}
-            headingClassName={
-              index === 0 ? sectionTitleClassName : categoryTitleClassName
-            }
-            sponsors={groups[category]}
-            loading={status === "loading"}
-          />
-        ))}
+        <SponsorCarousel
+          title={TITLE}
+          headingClassName={sectionTitleClassName}
+          sponsors={sponsors}
+          loading={status === "loading"}
+        />
       </div>
     </section>
   );
@@ -270,7 +239,7 @@ function SponsorCarouselContent({
 
       {total === 0 ? (
         <p className="mt-4 text-sm text-muted">
-          Todavía no hay marcas en esta categoría.
+          Todavía no hay marcas publicadas.
         </p>
       ) : (
         <div className="mt-6 overflow-hidden">

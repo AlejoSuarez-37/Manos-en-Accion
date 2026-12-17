@@ -6,13 +6,6 @@ import {
     UpdateDateColumn,
 } from 'typeorm';
 
-export const sponsorCategories = [
-    'corporate_support',
-    'friend_organizations',
-] as const;
-
-export type SponsorCategory = (typeof sponsorCategories)[number];
-
 @Entity('sponsors')
 export class Sponsor {
     @PrimaryGeneratedColumn('uuid')
@@ -20,13 +13,6 @@ export class Sponsor {
 
     @Column()
     name: string;
-
-    @Column({
-        type: 'enum',
-        enum: [...sponsorCategories],
-        enumName: 'sponsor_category',
-    })
-    category: SponsorCategory;
 
     @Column({ name: 'website_url', type: 'varchar', length: 2048, nullable: true })
     websiteUrl?: string | null;
@@ -44,7 +30,6 @@ export class Sponsor {
 export interface PublicSponsor {
     id: string;
     name: string;
-    category: SponsorCategory;
     websiteUrl: string | null;
     imageUrl: string;
 }
