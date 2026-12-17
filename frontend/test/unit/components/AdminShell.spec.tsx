@@ -68,7 +68,7 @@ describe("AdminShell", () => {
       screen.getByRole("link", { name: "Miembros del Equipo" }),
     ).toHaveAttribute("href", "/admin/equipo");
     expect(
-      screen.getByRole("link", { name: "Marcas y Patrocinadores" }),
+      screen.getByRole("link", { name: "Nuestros Padrinos" }),
     ).toHaveAttribute("href", "/admin/marcas");
     expect(
       screen.getByRole("link", { name: "Configuración" }),

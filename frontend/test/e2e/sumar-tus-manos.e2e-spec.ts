@@ -7,7 +7,7 @@ test("navega a la sección desde la navbar", async ({ page }) => {
 
   await page
     .getByRole("navigation", { name: "Navegación principal" })
-    .getByRole("link", { name: "Cómo sumar tus manos" })
+    .getByRole("link", { name: "¿Cómo Sumar tus Manos?" })
     .click();
 
   await expect(page).toHaveURL(/\/sumar_tus_manos$/);

@@ -14,21 +14,17 @@ vi.mock("@/lib/site-logo", async (importOriginal) => {
 const mockedGetSiteLogo = vi.mocked(getSiteLogo);
 
 const expectedLabels = [
-  "Ejes de acción",
-  "¿Quiénes somos?",
-  "Contacto",
-  "Noticias",
+  "¿Qué hacemos?",
   "Gastronomía con Propósito",
-  "¿Quienes nos Ayudan?",
-  "Cómo sumar tus manos",
+  "¿Quiénes Somos?",
+  "¿Quiénes nos acompañan?",
+  "¿Cómo Sumar tus Manos?",
 ];
 
 const expectedHrefs = [
   "/#ejes-de-accion",
-  "/#quienes-somos",
-  "/#contacto",
-  "/noticias",
   "/talleres/gastronomia-con-proposito",
+  "/#quienes-somos",
   "/#aliados",
   "/sumar_tus_manos",
 ];

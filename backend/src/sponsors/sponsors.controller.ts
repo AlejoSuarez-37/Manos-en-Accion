@@ -7,7 +7,6 @@ import {
     Param,
     Patch,
     Post,
-    Query,
     UploadedFile,
     UseInterceptors,
 } from '@nestjs/common';
@@ -17,11 +16,9 @@ import { Can } from '@nestjs/authorization';
 import { ContentPolicy } from '../authorization/content.policy.js';
 import {
     createSponsorSchema,
-    listSponsorsQuerySchema,
     sponsorIdParamSchema,
     updateSponsorSchema,
     type CreateSponsorDto,
-    type ListSponsorsQueryDto,
     type UpdateSponsorDto,
 } from '../schemas/sponsors.schemas.js';
 import {
@@ -49,10 +46,8 @@ export class SponsorsController {
     @Get()
     @Public()
     @ApiFindSponsors()
-    findAll(
-        @Query({ schema: listSponsorsQuerySchema }) query: ListSponsorsQueryDto,
-    ) {
-        return this.sponsorsService.findAll(query);
+    findAll() {
+        return this.sponsorsService.findAll();
     }
 
     @Get(':id')

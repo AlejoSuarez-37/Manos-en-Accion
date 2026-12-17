@@ -16,13 +16,11 @@ test("abre el menú mobile y navega al taller destacado", async ({ page }) => {
   });
   await expect(mobileNav).toBeVisible();
   await expect(mobileNav.getByRole("link")).toHaveText([
-    "Ejes de acción",
-    "¿Quiénes somos?",
-    "Contacto",
-    "Noticias",
+    "¿Qué hacemos?",
     "Gastronomía con Propósito",
-    "¿Quienes nos Ayudan?",
-    "Cómo sumar tus manos",
+    "¿Quiénes Somos?",
+    "¿Quiénes nos acompañan?",
+    "¿Cómo Sumar tus Manos?",
   ]);
 
   await mobileNav

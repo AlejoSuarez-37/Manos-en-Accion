@@ -5,7 +5,6 @@ import { SPONSOR_IMAGE_RULE } from '../storage/image-rules.js';
 import { StorageService } from '../storage/storage.service.js';
 import type {
     CreateSponsorDto,
-    ListSponsorsQueryDto,
     UpdateSponsorDto,
 } from '../schemas/sponsors.schemas.js';
 import { Sponsor, type PublicSponsor } from './entities/sponsor.entity.js';
@@ -18,9 +17,8 @@ export class SponsorsService {
         private readonly storage: StorageService,
     ) { }
 
-    async findAll(query: ListSponsorsQueryDto = {}): Promise<PublicSponsor[]> {
+    async findAll(): Promise<PublicSponsor[]> {
         const sponsors = await this.sponsors.find({
-            where: query.category ? { category: query.category } : {},
             order: { createdAt: 'DESC' },
         });
         return sponsors.map((sponsor) => this.toPublic(sponsor));
@@ -37,7 +35,6 @@ export class SponsorsService {
         const image = await this.storage.uploadImage(file, SPONSOR_IMAGE_RULE);
         const sponsor = this.sponsors.create({
             name: input.name,
-            category: input.category,
             websiteUrl: input.websiteUrl ?? null,
             imageKey: image.key,
         });
@@ -71,9 +68,6 @@ export class SponsorsService {
             }
             if (input.name !== undefined) {
                 sponsor.name = input.name;
-            }
-            if (input.category !== undefined) {
-                sponsor.category = input.category;
             }
             if (input.websiteUrl !== undefined) {
                 sponsor.websiteUrl = input.websiteUrl;
@@ -114,7 +108,6 @@ export class SponsorsService {
         return {
             id: sponsor.id,
             name: sponsor.name,
-            category: sponsor.category,
             websiteUrl: sponsor.websiteUrl ?? null,
             imageUrl: this.storage.getUrl(sponsor.imageKey, SPONSOR_IMAGE_RULE),
         };

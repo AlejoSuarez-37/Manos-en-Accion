@@ -89,10 +89,10 @@ describe("WorkshopDetail", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Ver taller: Taller de arte" }),
+      screen.getByRole("link", { name: "Ver programa: Taller de arte" }),
     ).toHaveAttribute("href", "/talleres/arte");
     expect(
-      screen.queryByRole("link", { name: "Ver taller: Taller de huerta" }),
+      screen.queryByRole("link", { name: "Ver programa: Taller de huerta" }),
     ).not.toBeInTheDocument();
   });
 

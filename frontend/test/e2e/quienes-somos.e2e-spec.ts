@@ -17,7 +17,7 @@ test("muestra la información institucional arriba del equipo en la home", async
   const nav = page.getByRole("navigation", {
     name: "Navegación principal",
   });
-  await nav.getByRole("link", { name: "¿Quiénes somos?" }).click();
+  await nav.getByRole("link", { name: "¿Quiénes Somos?" }).click();
 
   await expect(page).toHaveURL(/\/#quienes-somos$/);
   const section = page.locator("#quienes-somos");

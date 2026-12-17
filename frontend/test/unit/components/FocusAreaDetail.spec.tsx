@@ -76,7 +76,7 @@ describe("FocusAreaDetail", () => {
     expect(
       screen.getByRole("link", { name: "Taller de arte" }),
     ).toHaveAttribute("href", "/talleres/arte");
-    expect(screen.getAllByRole("link", { name: "Ver taller" })).toHaveLength(
+    expect(screen.getAllByRole("link", { name: "Ver programa" })).toHaveLength(
       2,
     );
     expect(
