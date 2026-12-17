@@ -10,26 +10,21 @@ test("navega desde la home al detalle de un eje", async ({ page }) => {
   });
 
   await expect(nav.getByRole("link")).toHaveText([
-    "Ejes de acción",
-    "¿Quiénes somos?",
-    "Contacto",
-    "Noticias",
+    "Ejes de Acción",
     "Gastronomía con Propósito",
+    "¿Quiénes Somos?",
     "¿Quienes nos Ayudan?",
-    "Cómo sumar tus manos",
+    "Cómo Sumar tus Manos",
   ]);
   await expect(
-    nav.getByRole("link", { name: "Ejes de acción" }),
+    nav.getByRole("link", { name: "Ejes de Acción" }),
   ).toHaveAttribute("href", "/#ejes-de-accion");
-  await expect(
-    nav.getByRole("link", { name: "¿Quiénes somos?" }),
-  ).toHaveAttribute("href", "/#quienes-somos");
-  await expect(
-    nav.getByRole("link", { name: "Contacto" }),
-  ).toHaveAttribute("href", "/#contacto");
   await expect(
     nav.getByRole("link", { name: "Gastronomía con Propósito" }),
   ).toHaveAttribute("href", "/talleres/gastronomia-con-proposito");
+  await expect(
+    nav.getByRole("link", { name: "¿Quiénes Somos?" }),
+  ).toHaveAttribute("href", "/#quienes-somos");
   await expect(
     nav.getByRole("link", { name: "¿Quienes nos Ayudan?" }),
   ).toHaveAttribute("href", "/#aliados");
