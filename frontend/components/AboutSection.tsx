@@ -2,6 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import {
+  getMissionVision,
+  type PublicMissionVision,
+} from "@/lib/mission-vision";
 import { getTeamMembers, type PublicTeamMember } from "@/lib/team";
 
 const ROTATION_MS = 6000;
@@ -15,6 +19,10 @@ const staticGridColumns: Record<number, string> = {
 };
 
 export default function AboutSection() {
+  const [info, setInfo] = useState<PublicMissionVision | null>(null);
+  const [infoStatus, setInfoStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [members, setMembers] = useState<PublicTeamMember[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -22,6 +30,16 @@ export default function AboutSection() {
 
   useEffect(() => {
     let cancelled = false;
+
+    getMissionVision()
+      .then((data) => {
+        if (cancelled) return;
+        setInfo(data);
+        setInfoStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setInfoStatus("error");
+      });
 
     getTeamMembers()
       .then((data) => {
@@ -38,6 +56,8 @@ export default function AboutSection() {
     };
   }, []);
 
+  const hasInfo = Boolean(info?.whoWeAre || info?.mission || info?.vision);
+
   return (
     <section
       id="quienes-somos"
@@ -48,7 +68,7 @@ export default function AboutSection() {
         <div>
           <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-brand-blue">
             <UsersIcon className="h-4 w-4 text-brand-blue" />
-            ¿Quiénes somos?
+            Información institucional
           </span>
           <h2
             id="about-heading"
@@ -59,36 +79,116 @@ export default function AboutSection() {
         </div>
       </div>
 
-      {status === "loading" && <SkeletonGrid />}
+      {infoStatus === "loading" && <InfoSkeleton />}
 
-      {status === "error" && (
-        <p className="mt-10 text-sm text-muted">
-          No pudimos cargar el equipo.
+      {infoStatus === "error" && (
+        <p className="mt-6 text-sm text-muted">
+          No pudimos cargar la información institucional.
         </p>
       )}
 
-      {status === "ready" && members.length === 0 && (
-        <p className="mt-10 text-sm text-muted">
-          Todavía no hay integrantes del equipo publicados.
-        </p>
+      {infoStatus === "ready" && info && hasInfo && (
+        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+          {info.whoWeAre ? (
+            <InfoCard
+              title="Quiénes somos"
+              text={info.whoWeAre}
+              backgroundColor="#F7C84A"
+            />
+          ) : null}
+          {info.mission ? (
+            <InfoCard
+              title="Nuestra misión"
+              text={info.mission}
+              backgroundColor="#ED6A4E"
+            />
+          ) : null}
+          {info.vision ? (
+            <InfoCard
+              title="Nuestra visión"
+              text={info.vision}
+              backgroundColor="#7EB3C8"
+            />
+          ) : null}
+        </div>
       )}
 
-      {status === "ready" &&
-        members.length > 0 &&
-        members.length <= CAROUSEL_LIMIT && (
-          <div
-            className={`mt-10 grid gap-x-8 gap-y-12 ${staticGridColumns[members.length]}`}
-          >
-            {members.map((member) => (
-              <TeamMemberCard key={member.id} member={member} />
-            ))}
-          </div>
+      <div className="mt-14">
+        <h3 className="font-serif text-2xl text-foreground">Nuestro equipo</h3>
+
+        {status === "loading" && <SkeletonGrid />}
+
+        {status === "error" && (
+          <p className="mt-10 text-sm text-muted">
+            No pudimos cargar el equipo.
+          </p>
         )}
 
-      {status === "ready" && members.length > CAROUSEL_LIMIT && (
-        <TeamCarousel members={members} />
-      )}
+        {status === "ready" && members.length === 0 && (
+          <p className="mt-10 text-sm text-muted">
+            Todavía no hay integrantes del equipo publicados.
+          </p>
+        )}
+
+        {status === "ready" &&
+          members.length > 0 &&
+          members.length <= CAROUSEL_LIMIT && (
+            <div
+              className={`mt-10 grid gap-x-8 gap-y-12 ${staticGridColumns[members.length]}`}
+            >
+              {members.map((member) => (
+                <TeamMemberCard key={member.id} member={member} />
+              ))}
+            </div>
+          )}
+
+        {status === "ready" && members.length > CAROUSEL_LIMIT && (
+          <TeamCarousel members={members} />
+        )}
+      </div>
     </section>
+  );
+}
+
+function InfoCard({
+  title,
+  text,
+  backgroundColor,
+}: {
+  title: string;
+  text: string;
+  backgroundColor: string;
+}) {
+  return (
+    <article
+      className="rounded-2xl border border-transparent p-6"
+      style={{ backgroundColor }}
+    >
+      <h3 className="font-serif text-xl text-foreground">{title}</h3>
+      <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground/80">
+        {text}
+      </p>
+    </article>
+  );
+}
+
+function InfoSkeleton() {
+  return (
+    <div className="mt-10 grid gap-6 lg:grid-cols-3">
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          className="rounded-2xl border border-line bg-white p-6"
+        >
+          <div className="h-6 w-40 animate-pulse rounded bg-foreground/10" />
+          <div className="mt-4 space-y-2">
+            <div className="h-4 w-full animate-pulse rounded bg-foreground/10" />
+            <div className="h-4 w-5/6 animate-pulse rounded bg-foreground/10" />
+            <div className="h-4 w-2/3 animate-pulse rounded bg-foreground/10" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
