@@ -14,6 +14,7 @@ export type MessageRequest = {
 export type MockApiOptions = {
   contactMessage?: string;
   contactStatus?: number;
+  emptyMissionVision?: boolean;
   focusAreaStatus?: number;
   newsStatus?: number;
 };
@@ -113,6 +114,22 @@ const teamMemberSeed: MockTeamMember = {
   role: "Coordinadora",
   bio: "Coordina los talleres de la organización.",
   imageUrl: "/logo.jpg",
+};
+
+type MockMissionVision = {
+  whoWeAre: string | null;
+  mission: string | null;
+  vision: string | null;
+  updatedAt: string | null;
+};
+
+const missionVisionSeed: MockMissionVision = {
+  whoWeAre: "Somos una asociación civil que acompaña a las comunidades.",
+  mission:
+    "Acompañamos trayectorias con programas educativos y productivos.",
+  vision:
+    "Construimos oportunidades para que cada persona despliegue su potencial.",
+  updatedAt: "2026-01-15T12:00:00.000Z",
 };
 
 type MockSponsor = {
@@ -1024,6 +1041,100 @@ async function mockSponsorsApi(page: Page) {
   return { sponsors };
 }
 
+async function mockMissionVisionApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  let current: MockMissionVision | null = options.emptyMissionVision
+    ? null
+    : { ...missionVisionSeed };
+
+  await page.route(
+    (url) => url.pathname === "/mission-vision",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        if (current) {
+          await fulfillJson(
+            route,
+            { message: "La información institucional ya existe" },
+            409,
+          );
+          return;
+        }
+
+        const body = route.request().postDataJSON() as {
+          whoWeAre?: string;
+          mission?: string;
+          vision?: string;
+        };
+        current = {
+          whoWeAre: String(body.whoWeAre ?? "").trim() || null,
+          mission: String(body.mission ?? "").trim() || null,
+          vision: String(body.vision ?? "").trim() || null,
+          updatedAt: new Date().toISOString(),
+        };
+        await fulfillJson(route, current, 201);
+        return;
+      }
+
+      if (method === "PATCH") {
+        if (!current) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        const body = route.request().postDataJSON() as {
+          whoWeAre?: string;
+          mission?: string;
+          vision?: string;
+        };
+        if (body.whoWeAre !== undefined) {
+          current.whoWeAre = String(body.whoWeAre).trim() || null;
+        }
+        if (body.mission !== undefined) {
+          current.mission = String(body.mission).trim() || null;
+        }
+        if (body.vision !== undefined) {
+          current.vision = String(body.vision).trim() || null;
+        }
+        current.updatedAt = new Date().toISOString();
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        if (!current) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        current = null;
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(
+        route,
+        current ?? {
+          whoWeAre: null,
+          mission: null,
+          vision: null,
+          updatedAt: null,
+        },
+      );
+    },
+  );
+
+  return { getMissionVision: () => current };
+}
+
 type MockTransferSettings = {
   bankName: string | null;
   accountType: string | null;
@@ -1330,6 +1441,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const news = await mockNewsApi(page, options);
   const focusAreas = await mockFocusAreasApi(page, options);
   const team = await mockTeamMembersApi(page);
+  const missionVision = await mockMissionVisionApi(page, options);
   const sponsors = await mockSponsorsApi(page);
   const settings = await mockSettingsApi(page);
   const users = await mockUsersApi(page);
@@ -1398,6 +1510,9 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     news: news.news,
     focusAreas: focusAreas.areas,
     teamMembers: team.members,
+    get missionVision() {
+      return missionVision.getMissionVision();
+    },
     sponsors: sponsors.sponsors,
     settings: settings.contact,
     users: users.users,

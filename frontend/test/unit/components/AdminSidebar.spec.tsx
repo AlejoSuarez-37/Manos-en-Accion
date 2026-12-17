@@ -40,6 +40,9 @@ describe("AdminSidebar", () => {
     ).toHaveAttribute("href", "/admin/cuenta");
 
     expect(
+      screen.getByRole("link", { name: "Quiénes somos" }),
+    ).toHaveAttribute("href", "/admin/quienes-somos");
+    expect(
       screen.getByRole("link", { name: "Miembros del Equipo" }),
     ).toHaveAttribute("href", "/admin/equipo");
     expect(
@@ -64,6 +67,9 @@ describe("AdminSidebar", () => {
     expect(
       screen.getByRole("link", { name: "Cuenta" }),
     ).toHaveAttribute("href", "/admin/cuenta");
+    expect(
+      screen.getByRole("link", { name: "Quiénes somos" }),
+    ).toHaveAttribute("href", "/admin/quienes-somos");
   });
 
   it("abre y cierra el menú mobile", () => {
