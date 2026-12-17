@@ -4,9 +4,7 @@ import { mockApi, mockAuthApi } from "../fixtures/api";
 test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
   await mockApi(page);
   await mockAuthApi(page);
-  await page.goto("/");
-
-  await page.getByRole("link", { name: "Administración" }).click();
+  await page.goto("/login");
 
   await expect(page).toHaveURL(/\/login$/);
   await expect(
@@ -37,11 +35,17 @@ test("permite iniciar sesión y navegar por el panel", async ({ page }) => {
     page.getByRole("link", { name: "Ejes de Acción" }),
   ).toHaveAttribute("href", "/admin/ejes");
   await expect(
+    page.getByRole("link", { name: "Quiénes somos" }),
+  ).toHaveAttribute("href", "/admin/quienes-somos");
+  await expect(
     page.getByRole("link", { name: "Miembros del Equipo" }),
   ).toHaveAttribute("href", "/admin/equipo");
   await expect(
-    page.getByRole("button", { name: "Configuración" }),
-  ).toHaveAttribute("aria-disabled", "true");
+    page.getByRole("link", { name: "Nuestros Padrinos" }),
+  ).toHaveAttribute("href", "/admin/marcas");
+  await expect(
+    page.getByRole("link", { name: "Configuración" }),
+  ).toHaveAttribute("href", "/admin/configuracion");
   await expect(
     page.getByRole("navigation", { name: "Navegación principal" }),
   ).toHaveCount(0);
@@ -78,7 +82,10 @@ test("no muestra Configuración cuando la sesión es de editor", async ({
     page.getByRole("link", { name: "Banners" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Configuración" }),
+    page.getByRole("link", { name: "Quiénes somos" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Configuración" }),
   ).toHaveCount(0);
 });
 

@@ -1,10 +1,11 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, Repository } from 'typeorm';
+import { ILike, LessThanOrEqual, Repository } from 'typeorm';
 import type {
   CreateNewsDto,
   ListNewsQueryDto,
@@ -23,6 +24,7 @@ import {
   hasNewsBodyContent,
   sanitizeNewsBody
 } from './news-body.js';
+import { getNewsExpirationCutoff } from './news-expiration.js';
 import {
   toPublicNews,
   toPublicNewsListItem
@@ -38,6 +40,8 @@ export interface NewsPreview {
 
 @Injectable()
 export class NewsService {
+  private readonly logger = new Logger(NewsService.name);
+
   constructor(
     @InjectRepository(News)
     private readonly news: Repository<News>,
@@ -164,12 +168,56 @@ export class NewsService {
 
   async remove(id: string): Promise<void> {
     const news = await this.findOneEntity(id);
-    await this.storage.deleteRequired(news.imageKey);
-
-    const result = await this.news.delete({ id });
-    if (result.affected === 0) {
+    const deleted = await this.deleteStoredNews(news.id, news.imageKey);
+    if (!deleted) {
       throw new NotFoundException(`Noticia ${id} no encontrada`);
     }
+  }
+
+  async purgeExpired(now: Date = new Date()): Promise<{
+    detected: number;
+    deleted: number;
+    failed: number;
+  }> {
+    const cutoff = getNewsExpirationCutoff(now);
+    const expired = await this.news.find({
+      where: { publishedAt: LessThanOrEqual(cutoff) },
+      select: { id: true, imageKey: true, publishedAt: true },
+    });
+
+    let deleted = 0;
+    let failed = 0;
+
+    for (const item of expired) {
+      try {
+        const wasDeleted = await this.deleteStoredNews(item.id, item.imageKey);
+        if (wasDeleted) {
+          deleted += 1;
+        } else {
+          this.logger.warn(
+            `Noticia vencida ${item.id} ya no existía al momento de purgarla`,
+          );
+        }
+      } catch (error) {
+        failed += 1;
+        this.logger.error(
+          `No se pudo purgar la noticia ${item.id} (imageKey=${item.imageKey})`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    }
+
+    this.logger.log(
+      `Purga de noticias vencidas: detectadas=${expired.length}, eliminadas=${deleted}, fallidas=${failed}, cutoff=${cutoff.toISOString()}`,
+    );
+
+    return { detected: expired.length, deleted, failed };
+  }
+
+  private async deleteStoredNews(id: string, imageKey: string): Promise<boolean> {
+    await this.storage.deleteRequired(imageKey);
+    const result = await this.news.delete({ id });
+    return (result.affected ?? 0) > 0;
   }
 
   private normalizeSubtitle(value?: string | null): string | null {

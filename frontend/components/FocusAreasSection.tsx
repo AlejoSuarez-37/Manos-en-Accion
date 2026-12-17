@@ -109,7 +109,7 @@ function FocusAreaCard({ area }: { area: PublicFocusArea }) {
           {area.workshops.map((workshop) => (
             <Link
               key={workshop.id}
-              href={`/ejes/${area.id}#taller-${workshop.id}`}
+              href={`/talleres/${workshop.id}`}
               className="rounded-sm text-sm leading-relaxed text-brand-blue-dark underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:ring-offset-focus-areas"
             >
               {workshop.title}

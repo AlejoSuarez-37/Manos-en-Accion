@@ -1,23 +1,31 @@
 import { BadGatewayException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { MailSender } from '../mail/mail-sender.port.js';
+import { SETTING_KEYS } from '../settings/settings.keys.js';
+import type { SettingsService } from '../settings/settings.service.js';
 import { ContactService } from './contact.service.js';
 
 describe('ContactService', () => {
     let send: ReturnType<typeof vi.fn>;
+    let settingsGet: ReturnType<typeof vi.fn>;
     let service: ContactService;
 
     beforeEach(() => {
         send = vi.fn().mockResolvedValue(undefined);
+        settingsGet = vi.fn().mockResolvedValue(null);
         const mailSender = { send } as unknown as MailSender;
         const config = {
-            getOrThrow: (key: string) =>
+            get: (key: string) =>
                 ({
                     CONTACT_CORPORATE_EMAIL: 'info@example.com',
                     CONTACT_VOLUNTEER_EMAIL: 'voluntarios@example.com',
+                    CONTACT_DONATION_EMAIL: 'donaciones@example.com',
                 })[key],
         } as unknown as ConfigService;
-        service = new ContactService(mailSender, config);
+        const settings = {
+            get: settingsGet,
+        } as unknown as SettingsService;
+        service = new ContactService(mailSender, config, settings);
     });
 
     it('envía la consulta corporativa a la casilla corporativa con Reply-To', async () => {
@@ -38,7 +46,7 @@ describe('ContactService', () => {
         );
     });
 
-    it('envía la postulación a la casilla de voluntariado con el asunto fijo', async () => {
+    it('envía la consulta de voluntariado a su casilla con el asunto fijo', async () => {
         await service.sendVolunteer({
             email: 'voluntario@example.com',
             message: 'Quiero sumarme',
@@ -47,7 +55,48 @@ describe('ContactService', () => {
         const options = send.mock.calls[0][0];
         expect(options.to).toBe('voluntarios@example.com');
         expect(options.replyTo).toBe('voluntario@example.com');
-        expect(options.subject).toBe('Postulante a Voluntariado');
+        expect(options.subject).toBe('Consulta sobre Voluntariado');
+    });
+
+    it('envía la consulta de donaciones a su casilla con el asunto fijo', async () => {
+        await service.sendDonation({
+            email: 'donante@example.com',
+            message: '¿Cómo puedo donar?',
+        });
+
+        const options = send.mock.calls[0][0];
+        expect(options.to).toBe('donaciones@example.com');
+        expect(options.replyTo).toBe('donante@example.com');
+        expect(options.subject).toBe('Consulta sobre Donaciones');
+    });
+
+    it('prioriza las casillas configuradas en la base sobre las variables de entorno', async () => {
+        settingsGet.mockImplementation(async (key: string) => {
+            if (key === SETTING_KEYS.corporateContactEmail) {
+                return 'nuevo-info@manosenaccion.org';
+            }
+            if (key === SETTING_KEYS.volunteerContactEmail) {
+                return 'nuevo-voluntariado@manosenaccion.org';
+            }
+            return null;
+        });
+
+        await service.sendCorporate({
+            email: 'empresa@example.com',
+            title: 'Alianza',
+            message: 'Hola',
+        });
+        await service.sendVolunteer({
+            email: 'voluntario@example.com',
+            message: 'Quiero sumarme',
+        });
+
+        expect(send.mock.calls[0][0].to).toBe(
+            'nuevo-info@manosenaccion.org',
+        );
+        expect(send.mock.calls[1][0].to).toBe(
+            'nuevo-voluntariado@manosenaccion.org',
+        );
     });
 
     it('convierte fallos de SMTP en BadGatewayException', async () => {

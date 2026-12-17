@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { APP_PIPE } from '@nestjs/core';
 import { AuthenticationModule, type Duration } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -30,7 +31,17 @@ import { BannersModule } from './banners/banners.module.js';
 import { ContactModule } from './contact/contact.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { CreateAppSettingsTable1796428800000 } from './migrations/1796428800000-CreateAppSettingsTable.js';
+import { ReplaceNewsCategories1796515200000 } from './migrations/1796515200000-ReplaceNewsCategories.js';
+import { CreateMissionVisionTable1797465600000 } from './migrations/1797465600000-CreateMissionVisionTable.js';
+import { AddNewsPublishedAtIndex1796601600000 } from './migrations/1796601600000-AddNewsPublishedAtIndex.js';
+import { CreateSiteLogoTable1797552000000 } from './migrations/1797552000000-CreateSiteLogoTable.js';
+import { CreateSocialLinksTable1797640000000 } from './migrations/1797640000000-CreateSocialLinksTable.js';
+import { AddUniqueSocialLinkIcon1797720000000 } from './migrations/1797720000000-AddUniqueSocialLinkIcon.js';
+import { DropSponsorCategory1797800000000 } from './migrations/1797800000000-DropSponsorCategory.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { MissionVisionModule } from './mission-vision/mission-vision.module.js';
+import { SiteLogoModule } from './site-logo/site-logo.module.js';
+import { SocialLinksModule } from './social-links/social-links.module.js';
 import { DonationsModule } from './donations/donations.module.js';
 
 @Module({
@@ -40,6 +51,7 @@ import { DonationsModule } from './donations/donations.module.js';
       validationSchema: envSchema,
     }),
     MailModule,
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -65,6 +77,13 @@ import { DonationsModule } from './donations/donations.module.js';
             CreateBannersTable1795737600000,
             AddPositionToTeamFocusAreasWorkshops1795910400000,
             CreateAppSettingsTable1796428800000,
+            ReplaceNewsCategories1796515200000,
+            CreateMissionVisionTable1797465600000,
+            AddNewsPublishedAtIndex1796601600000,
+            CreateSiteLogoTable1797552000000,
+            CreateSocialLinksTable1797640000000,
+            AddUniqueSocialLinkIcon1797720000000,
+            DropSponsorCategory1797800000000,
           ],
           migrationsRun: true,
           dropSchema: isTest,
@@ -97,6 +116,9 @@ import { DonationsModule } from './donations/donations.module.js';
     BannersModule,
     ContactModule,
     SettingsModule,
+    MissionVisionModule,
+    SiteLogoModule,
+    SocialLinksModule,
     DonationsModule,
     AuthenticationModule.forRootAsync({
       imports: [ConfigModule],

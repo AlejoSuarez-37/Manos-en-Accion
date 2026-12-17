@@ -30,6 +30,12 @@ describe("AdminSidebar", () => {
       screen.getByRole("link", { name: "Banners" }),
     ).toHaveAttribute("href", "/admin/banners");
     expect(
+      screen.getByRole("link", { name: "Logo del sitio" }),
+    ).toHaveAttribute("href", "/admin/logo");
+    expect(
+      screen.getByRole("link", { name: "Redes sociales" }),
+    ).toHaveAttribute("href", "/admin/redes");
+    expect(
       screen.getByRole("link", { name: "Noticias" }),
     ).toHaveAttribute("href", "/admin/noticias");
     expect(
@@ -40,27 +46,60 @@ describe("AdminSidebar", () => {
     ).toHaveAttribute("href", "/admin/cuenta");
 
     expect(
+      screen.getByRole("link", { name: "Quiénes somos" }),
+    ).toHaveAttribute("href", "/admin/quienes-somos");
+    expect(
       screen.getByRole("link", { name: "Miembros del Equipo" }),
     ).toHaveAttribute("href", "/admin/equipo");
+    expect(
+      screen.getByRole("link", { name: "Nuestros Padrinos" }),
+    ).toHaveAttribute("href", "/admin/marcas");
   });
 
-  it("muestra Configuración para un administrador", () => {
+  it("muestra Configuración como enlace para un administrador", () => {
     render(<AdminSidebar role="admin" />);
 
     expect(
-      screen.getByRole("button", { name: "Configuración" }),
-    ).toHaveAttribute("aria-disabled", "true");
+      screen.getByRole("link", { name: "Configuración" }),
+    ).toHaveAttribute("href", "/admin/configuracion");
   });
 
   it("no muestra Configuración para un editor, pero sí Cuenta", () => {
     render(<AdminSidebar role="editor" />);
 
     expect(
-      screen.queryByRole("button", { name: "Configuración" }),
+      screen.queryByRole("link", { name: "Configuración" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Cuenta" }),
     ).toHaveAttribute("href", "/admin/cuenta");
+    expect(
+      screen.getByRole("link", { name: "Quiénes somos" }),
+    ).toHaveAttribute("href", "/admin/quienes-somos");
+    expect(
+      screen.getByRole("link", { name: "Logo del sitio" }),
+    ).toHaveAttribute("href", "/admin/logo");
+    expect(
+      screen.getByRole("link", { name: "Redes sociales" }),
+    ).toHaveAttribute("href", "/admin/redes");
+  });
+
+  it("abre y cierra el menú mobile", () => {
+    render(<AdminSidebar role="admin" />);
+
+    const openButton = screen.getByRole("button", {
+      name: "Abrir menú de administración",
+    });
+
+    expect(openButton).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(openButton);
+    expect(openButton).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Cerrar menú$/ }),
+    );
+    expect(openButton).toHaveAttribute("aria-expanded", "false");
   });
 
   it("cierra sesión y redirige al login", async () => {

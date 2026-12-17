@@ -40,7 +40,7 @@ const newsList: PaginatedNews = {
       subtitle: null,
       excerpt: "Resumen de la noticia.",
       publishedAt: "2026-01-15T12:00:00.000Z",
-      category: "Institucional",
+      category: "Eventos",
       authorId: null,
       imageUrl: "/logo.jpg",
     },
@@ -57,7 +57,7 @@ const fullNews: PublicNews = {
   subtitle: null,
   bodyHtml: "<p>Resumen de la noticia.</p>",
   publishedAt: "2026-01-15T12:00:00.000Z",
-  category: "Institucional",
+  category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
@@ -101,14 +101,14 @@ describe("NewsManager", () => {
 
     await user.selectOptions(
       screen.getByLabelText("Filtrar por categoría"),
-      "Actividades",
+      "Actividades Luchetti",
     );
 
     await waitFor(() => {
       expect(mockedGetNews).toHaveBeenLastCalledWith({
         page: 1,
         limit: 20,
-        category: "Actividades",
+        category: "Actividades Luchetti",
       });
     });
   });

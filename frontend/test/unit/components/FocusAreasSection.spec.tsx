@@ -48,7 +48,7 @@ describe("FocusAreasSection", () => {
     ).toHaveAttribute("href", "/ejes/area-1");
     expect(
       screen.getByRole("link", { name: "Taller de huerta" }),
-    ).toHaveAttribute("href", "/ejes/area-1#taller-huerta");
+    ).toHaveAttribute("href", "/talleres/huerta");
   });
 
   it("muestra el estado vacío cuando no hay ejes", async () => {

@@ -55,7 +55,19 @@ describe('Public site settings (e2e)', () => {
   it('returns public whatsapp setting as null by default', async () => {
     const response = await request(server).get(publicEndpoint).expect(200);
 
-    expect(response.body).toEqual({ whatsappPhone: null });
+    expect(response.body).toMatchObject({ whatsappPhone: null });
+    expect(response.body.donations).toEqual({
+      bankName: null,
+      accountType: null,
+      accountNumber: null,
+      cbu: null,
+      alias: null,
+      legalName: null,
+      cuit: null,
+      holder: null,
+      donarOnlineUrl: null,
+      helpUrl: null,
+    });
   });
 
   it('allows admin to update whatsapp phone and exposes it publicly', async () => {
@@ -77,8 +89,11 @@ describe('Public site settings (e2e)', () => {
     expect(row?.updatedBy).toEqual(expect.any(String));
 
     const publicResponse = await request(server).get(publicEndpoint).expect(200);
-    expect(publicResponse.body).toEqual({ whatsappPhone: '5491112345678' });
+    expect(publicResponse.body).toMatchObject({
+      whatsappPhone: '5491112345678',
+    });
     expect(publicResponse.body).not.toHaveProperty('mercadoPagoAccessToken');
+    expect(JSON.stringify(publicResponse.body)).not.toContain('@');
   });
 
   it('rejects whatsapp updates from anonymous users and editors', async () => {

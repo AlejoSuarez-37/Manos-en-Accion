@@ -4,7 +4,6 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import type { SponsorCategory } from '../src/sponsors/entities/sponsor.entity.js';
 import { STORAGE_ADAPTER, type StorageAdapter } from '../src/storage/storage.types.js';
 
 describe('Sponsors (e2e)', () => {
@@ -72,7 +71,6 @@ describe('Sponsors (e2e)', () => {
         agent: Agent,
         overrides: {
             name?: string;
-            category?: SponsorCategory;
             websiteUrl?: string;
             file?: Buffer;
             filename?: string;
@@ -82,9 +80,6 @@ describe('Sponsors (e2e)', () => {
 
         if (overrides.name !== undefined) {
             req = req.field('name', overrides.name);
-        }
-        if (overrides.category !== undefined) {
-            req = req.field('category', overrides.category);
         }
         if (overrides.websiteUrl !== undefined) {
             req = req.field('websiteUrl', overrides.websiteUrl);
@@ -99,7 +94,7 @@ describe('Sponsors (e2e)', () => {
         return req;
     };
 
-    it('lista públicamente, filtra por categoría y crea sponsors con logo y link', async () => {
+    it('lista públicamente y crea sponsors con logo y link', async () => {
         const publicList = await request(server).get('/sponsors').expect(200);
         expect(publicList.body).toEqual([]);
 
@@ -107,56 +102,37 @@ describe('Sponsors (e2e)', () => {
 
         await createSponsor(admin, {
             name: 'Corporativa',
-            category: 'corporate_support',
             websiteUrl: 'https://corporativa.org',
             file: png(),
         }).expect(201);
 
         const sinLink = await createSponsor(admin, {
             name: 'Amiga',
-            category: 'friend_organizations',
             file: png(),
         }).expect(201);
 
         expect(sinLink.body).toMatchObject({
             name: 'Amiga',
-            category: 'friend_organizations',
             websiteUrl: null,
         });
         expect(sinLink.body.imageUrl).toContain('sponsors/foto-2');
         expect(sinLink.body).not.toHaveProperty('imageKey');
 
-        const corporativos = await request(server)
-            .get('/sponsors?category=corporate_support')
-            .expect(200);
-        expect(corporativos.body).toHaveLength(1);
-        expect(corporativos.body[0]).toMatchObject({
-            name: 'Corporativa',
-            category: 'corporate_support',
-            websiteUrl: 'https://corporativa.org',
-        });
-        expect(corporativos.body[0]).not.toHaveProperty('imageKey');
-
-        const amigos = await request(server)
-            .get('/sponsors?category=friend_organizations')
-            .expect(200);
-        expect(amigos.body).toHaveLength(1);
-        expect(amigos.body[0].name).toBe('Amiga');
-
-        await request(server).get('/sponsors?category=invalida').expect(400);
+        const listado = await request(server).get('/sponsors').expect(200);
+        expect(listado.body).toHaveLength(2);
+        expect(listado.body[0].name).toBe('Amiga');
+        expect(listado.body[0]).not.toHaveProperty('imageKey');
     });
 
     it('exige sesión y permite editar a administradores y editores', async () => {
         await request(server).get(`/sponsors/${unknownId}`).expect(401);
         await createSponsor(request.agent(server), {
-            category: 'corporate_support',
             file: png(),
         }).expect(401);
 
         const editor = await signIn(editorEmail, editorPassword);
         await createSponsor(editor, {
             name: 'Editor',
-            category: 'corporate_support',
             file: png(),
         }).expect(201);
     });
@@ -165,12 +141,10 @@ describe('Sponsors (e2e)', () => {
         const admin = await signIn(adminEmail, adminPassword);
 
         await createSponsor(admin, {
-            name: 'Sin categoría',
             file: png(),
         }).expect(400);
         await createSponsor(admin, {
             name: 'Sin foto',
-            category: 'corporate_support',
         }).expect(400);
         await admin.get('/sponsors/not-a-uuid').expect(400);
         await admin.get(`/sponsors/${unknownId}`).expect(404);
@@ -182,21 +156,18 @@ describe('Sponsors (e2e)', () => {
 
         await createSponsor(admin, {
             name: 'URL insegura',
-            category: 'corporate_support',
             websiteUrl: 'javascript:alert(1)',
             file: png(),
         }).expect(400);
 
         await createSponsor(admin, {
             name: 'Falso',
-            category: 'corporate_support',
             file: html,
             filename: 'logo.png',
         }).expect(415);
 
         await createSponsor(admin, {
             name: 'Grande',
-            category: 'corporate_support',
             file: png(5 * 1024 * 1024),
         }).expect(400);
         expect(uploadMock).not.toHaveBeenCalled();
@@ -204,7 +175,6 @@ describe('Sponsors (e2e)', () => {
         uploadMock.mockRejectedValueOnce(new Error('Cloudinary caído'));
         await createSponsor(admin, {
             name: 'Sin servicio',
-            category: 'corporate_support',
             file: png(),
         }).expect(502);
     });
@@ -213,7 +183,6 @@ describe('Sponsors (e2e)', () => {
         const admin = await signIn(adminEmail, adminPassword);
         const created = await createSponsor(admin, {
             name: 'Marca',
-            category: 'corporate_support',
             websiteUrl: 'https://marca.org',
             file: png(),
         }).expect(201);
@@ -222,14 +191,12 @@ describe('Sponsors (e2e)', () => {
         const updated = await admin
             .patch(`/sponsors/${id}`)
             .field('name', 'Marca Actualizada')
-            .field('category', 'friend_organizations')
             .field('websiteUrl', 'https://nueva.org')
             .attach('image', png(), 'nuevo.png')
             .expect(200);
 
         expect(updated.body).toMatchObject({
             name: 'Marca Actualizada',
-            category: 'friend_organizations',
             websiteUrl: 'https://nueva.org',
         });
         expect(updated.body.imageUrl).toContain('sponsors/foto-2');
@@ -258,7 +225,6 @@ describe('Sponsors (e2e)', () => {
         const admin = await signIn(adminEmail, adminPassword);
         const created = await createSponsor(admin, {
             name: 'Solo logo',
-            category: 'corporate_support',
             file: png(),
         }).expect(201);
         const id = created.body.id as string;
@@ -280,7 +246,6 @@ describe('Sponsors (e2e)', () => {
         const admin = await signIn(adminEmail, adminPassword);
         const created = await createSponsor(admin, {
             name: 'Marca',
-            category: 'corporate_support',
             file: png(),
         }).expect(201);
         const id = created.body.id as string;

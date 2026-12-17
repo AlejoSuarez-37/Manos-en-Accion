@@ -10,6 +10,7 @@ import {
   WORKSHOP_IMAGE_RULE,
   FOCUS_AREA_IMAGE_RULE,
   NEWS_IMAGE_RULE,
+  SITE_LOGO_IMAGE_RULE,
 } from './image-rules.js';
 
 describe('reglas de imágenes', () => {
@@ -83,6 +84,20 @@ describe('reglas de imágenes', () => {
     expect(PDF_RULE.folder).toBe('workshops/pdfs');
     expect(PDF_RULE.maxBytes).toBe(10 * 1024 * 1024);
     expect(PDF_RULE.allowedMimes).toEqual(['application/pdf']);
+  });
+
+  it('define la regla del logo dentro de 1000x1000 sin recorte ni agrandado', () => {
+    expect(SITE_LOGO_IMAGE_RULE.folder).toBe('site-logo');
+    expect(SITE_LOGO_IMAGE_RULE.width).toBe(1000);
+    expect(SITE_LOGO_IMAGE_RULE.height).toBe(1000);
+    expect(SITE_LOGO_IMAGE_RULE.crop).toBe('limit');
+    expect(SITE_LOGO_IMAGE_RULE.gravity).toBeUndefined();
+    expect(SITE_LOGO_IMAGE_RULE.maxBytes).toBe(5 * 1024 * 1024);
+    expect(SITE_LOGO_IMAGE_RULE.allowedMimes).toEqual([
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ]);
   });
 
   it('define la regla de noticias en 1200x630 dentro de la carpeta news', () => {

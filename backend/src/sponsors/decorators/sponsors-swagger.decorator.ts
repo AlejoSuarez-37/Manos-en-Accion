@@ -1,14 +1,8 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { sponsorCategories } from '../entities/sponsor.entity.js';
+import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 const sponsorFields = {
     name: { type: 'string', example: 'Marca Ejemplo' },
-    category: {
-        type: 'string',
-        enum: [...sponsorCategories],
-        example: 'corporate_support',
-    },
     websiteUrl: {
         type: 'string',
         nullable: true,
@@ -25,16 +19,9 @@ export function ApiFindSponsors() {
         ApiOperation({
             summary: 'Listar sponsors',
             description:
-                'Devuelve las marcas para la vista pública. El query param category es opcional y filtra por sección.',
-        }),
-        ApiQuery({
-            name: 'category',
-            required: false,
-            enum: [...sponsorCategories],
-            description: 'corporate_support o friend_organizations',
+                'Devuelve las marcas de la vista pública, ordenadas por fecha de carga.',
         }),
         ApiResponse({ status: 200, description: 'Sponsors obtenidos correctamente' }),
-        ApiResponse({ status: 400, description: 'Categoría inválida' }),
     );
 }
 
@@ -57,13 +44,13 @@ export function ApiCreateSponsor() {
         ApiOperation({
             summary: 'Crear sponsor',
             description:
-                'Crea una marca con nombre, categoría, link opcional y logo. El logo se sube a Cloudinary y se entrega dentro de 1000x1000 conservando su proporción, sin recorte ni agrandado.',
+                'Crea una marca con nombre, link opcional y logo. El logo se sube a Cloudinary y se entrega dentro de 1000x1000 conservando su proporción, sin recorte ni agrandado.',
         }),
         ApiBody({
             description: 'Datos del sponsor y archivo de imagen',
             schema: {
                 type: 'object',
-                required: ['name', 'category', 'image'],
+                required: ['name', 'image'],
                 properties: { ...sponsorFields, ...imageField },
             },
         }),

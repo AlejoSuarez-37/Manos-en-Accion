@@ -32,7 +32,7 @@ const existingNews: PublicNews = {
   subtitle: "Subtítulo existente",
   bodyHtml: "<p>Contenido existente</p>",
   publishedAt: "2026-01-15T12:00:00.000Z",
-  category: "Actividades",
+  category: "Actividades Luchetti",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
@@ -81,7 +81,7 @@ describe("NewsEditor", () => {
     fireEvent.change(screen.getByLabelText("Subtítulo (opcional)"), {
       target: { value: "Subtítulo de prueba" },
     });
-    await user.selectOptions(screen.getByLabelText("Categoría"), "Proyectos");
+    await user.selectOptions(screen.getByLabelText("Categoría"), "Donaciones");
     typeBody("<p>Contenido <strong>importante</strong></p>");
 
     expect(screen.getByText("Vista en la landing page")).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe("NewsEditor", () => {
     expect(screen.getAllByText("Contenido importante").length).toBeGreaterThan(
       0,
     );
-    expect(screen.getAllByText("Proyectos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Donaciones").length).toBeGreaterThan(0);
   });
 
   it("valida los campos obligatorios antes de enviar", async () => {
@@ -163,7 +163,7 @@ describe("NewsEditor", () => {
         title: "Nueva noticia",
         subtitle: "Un subtítulo",
         bodyHtml: "<p>Cuerpo de la noticia</p>",
-        category: "General",
+        category: "Eventos",
       },
       file,
     );
@@ -202,7 +202,7 @@ describe("NewsEditor", () => {
         title: "Título corregido",
         subtitle: "Subtítulo existente",
         bodyHtml: "<p>Contenido existente</p>",
-        category: "Actividades",
+        category: "Actividades Luchetti",
       },
       null,
     );

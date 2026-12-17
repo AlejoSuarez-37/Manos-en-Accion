@@ -20,7 +20,6 @@ const sponsor = (overrides: Partial<Sponsor> = {}): Sponsor =>
     ({
         id: '11111111-1111-1111-1111-111111111111',
         name: 'Marca',
-        category: 'corporate_support',
         websiteUrl: 'https://marca.org',
         imageKey: 'sponsors/marca.png',
         createdAt: new Date(),
@@ -70,7 +69,6 @@ describe('SponsorsService', () => {
         const resultado = await service.create(
             {
                 name: 'Marca',
-                category: 'corporate_support',
                 websiteUrl: 'https://marca.org',
             },
             archivo(),
@@ -82,7 +80,6 @@ describe('SponsorsService', () => {
         );
         expect(sponsors.create).toHaveBeenCalledWith({
             name: 'Marca',
-            category: 'corporate_support',
             websiteUrl: 'https://marca.org',
             imageKey: 'sponsors/nuevo.png',
         });
@@ -94,10 +91,7 @@ describe('SponsorsService', () => {
     });
 
     it('guarda websiteUrl en null cuando no se envía', async () => {
-        await service.create(
-            { name: 'Marca', category: 'friend_organizations' },
-            archivo(),
-        );
+        await service.create({ name: 'Marca' }, archivo());
 
         expect(sponsors.create).toHaveBeenCalledWith(
             expect.objectContaining({ websiteUrl: null }),
@@ -108,22 +102,18 @@ describe('SponsorsService', () => {
         sponsors.save.mockRejectedValue(new Error('falló la base'));
 
         await expect(
-            service.create(
-                { name: 'Marca', category: 'corporate_support' },
-                archivo(),
-            ),
+            service.create({ name: 'Marca' }, archivo()),
         ).rejects.toThrow('falló la base');
         expect(storage.delete).toHaveBeenCalledWith('sponsors/nuevo.png');
     });
 
-    it('actualiza datos, categoría, websiteUrl y logo, y borra el anterior antes de guardar', async () => {
+    it('actualiza datos, websiteUrl y logo, y borra el anterior antes de guardar', async () => {
         sponsors.findOneBy.mockResolvedValue(sponsor());
 
         const resultado = await service.update(
             '11111111-1111-1111-1111-111111111111',
             {
                 name: 'Marca Nueva',
-                category: 'friend_organizations',
                 websiteUrl: 'https://nueva.org',
             },
             archivo(),
@@ -137,7 +127,6 @@ describe('SponsorsService', () => {
         expect(sponsors.save).toHaveBeenCalledWith(
             expect.objectContaining({
                 name: 'Marca Nueva',
-                category: 'friend_organizations',
                 websiteUrl: 'https://nueva.org',
                 imageKey: 'sponsors/nuevo.png',
             }),
@@ -251,7 +240,6 @@ describe('SponsorsService', () => {
         const resultado = await service.findAll();
 
         expect(sponsors.find).toHaveBeenCalledWith({
-            where: {},
             order: { createdAt: 'DESC' },
         });
         expect(resultado[0]).toEqual(
@@ -261,15 +249,6 @@ describe('SponsorsService', () => {
             }),
         );
         expect(resultado[0]).not.toHaveProperty('imageKey');
-    });
-
-    it('filtra por categoría cuando se envió el query param', async () => {
-        await service.findAll({ category: 'corporate_support' });
-
-        expect(sponsors.find).toHaveBeenCalledWith({
-            where: { category: 'corporate_support' },
-            order: { createdAt: 'DESC' },
-        });
     });
 
     it('falla con 404 si el sponsor no existe', async () => {

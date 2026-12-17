@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { ApiError, api } from "./api";
 
 export interface PublicWorkshop {
   id: string;
@@ -46,6 +46,44 @@ export function getFocusAreas(): Promise<PublicFocusArea[]> {
 
 export function getFocusArea(id: string): Promise<PublicFocusArea> {
   return api<PublicFocusArea>(`/focus-areas/${encodeURIComponent(id)}`);
+}
+
+export function getWorkshop(id: string): Promise<PublicWorkshop> {
+  return api<PublicWorkshop>(`/workshops/${encodeURIComponent(id)}`);
+}
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function workshopSlug(title: string): string {
+  return title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export async function resolveWorkshopId(idOrSlug: string): Promise<string> {
+  if (UUID_PATTERN.test(idOrSlug)) {
+    return idOrSlug;
+  }
+
+  const areas = await getFocusAreas();
+
+  for (const area of areas) {
+    const workshop = area.workshops.find(
+      (item) =>
+        item.id === idOrSlug || workshopSlug(item.title) === idOrSlug,
+    );
+
+    if (workshop) {
+      return workshop.id;
+    }
+  }
+
+  throw new ApiError(404);
 }
 
 export function createFocusArea(

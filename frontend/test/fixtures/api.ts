@@ -6,11 +6,19 @@ export type ContactRequest = {
   message: string;
 };
 
+export type MessageRequest = {
+  email: string;
+  message: string;
+};
+
 export type MockApiOptions = {
   contactMessage?: string;
   contactStatus?: number;
+  emptyMissionVision?: boolean;
   focusAreaStatus?: number;
   newsStatus?: number;
+  siteLogo?: string | null;
+  socialLinks?: MockSocialLink[] | null;
 };
 
 export type AuthUser = {
@@ -64,7 +72,7 @@ const newsSeed: MockNews = {
   bodyHtml:
     "<p>Una jornada para compartir.</p><h2>Aprender haciendo</h2><p>Cada persona pudo aportar algo de su experiencia.</p>",
   publishedAt: "2026-01-15T12:00:00.000Z",
-  category: "Institucional",
+  category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
 };
@@ -76,7 +84,7 @@ const relatedNewsSeeds: MockNews[] = [
     subtitle: "Construir nuevas oportunidades.",
     bodyHtml: "<p>Un espacio para aprender oficios.</p>",
     publishedAt: "2026-01-10T12:00:00.000Z",
-    category: "Institucional",
+    category: "Eventos",
     authorId: null,
     imageUrl: "/logo.jpg",
   },
@@ -86,7 +94,7 @@ const relatedNewsSeeds: MockNews[] = [
     subtitle: "El valor de poner el tiempo al servicio de otros.",
     bodyHtml: "<p>Pequeñas acciones que transforman.</p>",
     publishedAt: "2026-01-05T12:00:00.000Z",
-    category: "Proyectos",
+    category: "Gastronomía con Propósito",
     authorId: null,
     imageUrl: "/logo.jpg",
   },
@@ -109,6 +117,104 @@ const teamMemberSeed: MockTeamMember = {
   bio: "Coordina los talleres de la organización.",
   imageUrl: "/logo.jpg",
 };
+
+type MockMissionVision = {
+  whoWeAre: string | null;
+  mission: string | null;
+  vision: string | null;
+  updatedAt: string | null;
+};
+
+const missionVisionSeed: MockMissionVision = {
+  whoWeAre: "Somos una asociación civil que acompaña a las comunidades.",
+  mission:
+    "Acompañamos trayectorias con programas educativos y productivos.",
+  vision:
+    "Construimos oportunidades para que cada persona despliegue su potencial.",
+  updatedAt: "2026-01-15T12:00:00.000Z",
+};
+
+type MockSponsor = {
+  id: string;
+  name: string;
+  websiteUrl: string | null;
+  imageUrl: string;
+};
+
+const sponsorsSeed: MockSponsor[] = [
+  {
+    id: "sponsor-1",
+    name: "NORTE",
+    websiteUrl: "https://example.com/norte",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-2",
+    name: "Ladera",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-3",
+    name: "TRAMA",
+    websiteUrl: "https://example.com/trama",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-4",
+    name: "modo sur",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-5",
+    name: "Altamar",
+    websiteUrl: "https://example.com/altamar",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-6",
+    name: "Cauce",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-7",
+    name: "Red Puentes",
+    websiteUrl: "https://example.com/red-puentes",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-8",
+    name: "RAÍZ",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-9",
+    name: "Horizonte",
+    websiteUrl: "https://example.com/horizonte",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-10",
+    name: "Red Abierta",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-11",
+    name: "Territorio",
+    websiteUrl: "https://example.com/territorio",
+    imageUrl: "/logo.jpg",
+  },
+  {
+    id: "sponsor-12",
+    name: "Encuentro",
+    websiteUrl: null,
+    imageUrl: "/logo.jpg",
+  },
+];
 
 const authUser: AuthUser = {
   id: "user-1",
@@ -174,6 +280,25 @@ const focusAreasSeed: MockFocusArea[] = [
     description: "Acciones solidarias en la comunidad.",
     imageUrl: "/logo.jpg",
     workshops: [],
+  },
+  {
+    id: "area-3",
+    position: 3,
+    name: "Proyectos Productivos",
+    description: "Emprendimientos que generan oportunidades.",
+    imageUrl: "/logo.jpg",
+    workshops: [
+      {
+        id: "gastronomia",
+        position: 1,
+        title: "Gastronomía con Propósito",
+        description: "Un taller de cocina que forma en oficios gastronómicos.",
+        imageUrl: "/logo.jpg",
+        pdfUrl: null,
+        pdfName: null,
+        focusAreaId: "area-3",
+      },
+    ],
   },
 ];
 
@@ -261,7 +386,7 @@ async function mockNewsApi(
           subtitle: readFormValue(route, "subtitle") || null,
           bodyHtml: readFormValue(route, "bodyHtml") ?? "",
           publishedAt: new Date().toISOString(),
-          category: readFormValue(route, "category") ?? "General",
+          category: readFormValue(route, "category") ?? "Eventos",
           authorId: null,
           imageUrl: "/logo.jpg",
         };
@@ -804,6 +929,671 @@ async function mockTeamMembersApi(page: Page) {
   return { members };
 }
 
+async function mockSponsorsApi(page: Page) {
+  const sponsors: MockSponsor[] = sponsorsSeed.map((item) => ({ ...item }));
+  let sequence = sponsors.length;
+
+  await page.route(
+    (url) => url.pathname === "/sponsors",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        sequence += 1;
+        const created: MockSponsor = {
+          id: `sponsor-${sequence}`,
+          name: readFormValue(route, "name") ?? "Marca sin nombre",
+          websiteUrl: readFormValue(route, "websiteUrl") || null,
+          imageUrl: "/logo.jpg",
+        };
+
+        sponsors.unshift(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, sponsors);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/sponsors\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").pop() ?? "",
+      );
+      const current = sponsors.find((item) => item.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "sponsor not found" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const name = readFormValue(route, "name");
+        const websiteUrl = readFormValue(route, "websiteUrl");
+
+        if (name !== null) current.name = name;
+        if (websiteUrl !== null) {
+          current.websiteUrl = websiteUrl === "" ? null : websiteUrl;
+        }
+        if (hasFilePart(route, "image")) current.imageUrl = "/logo.jpg";
+
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        sponsors.splice(sponsors.indexOf(current), 1);
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { sponsors };
+}
+
+type MockSocialLink = {
+  id: string;
+  position: number;
+  name: string;
+  url: string;
+  icon:
+    | "youtube"
+    | "instagram"
+    | "facebook"
+    | "x"
+    | "linkedin"
+    | "tiktok"
+    | "whatsapp"
+    | "web"
+    | "other";
+};
+
+const socialLinksSeed: MockSocialLink[] = [
+  {
+    id: "social-1",
+    position: 1,
+    name: "YouTube",
+    url: "https://www.youtube.com/user/MANOSENACCIONARG",
+    icon: "youtube",
+  },
+  {
+    id: "social-2",
+    position: 2,
+    name: "Instagram",
+    url: "https://www.instagram.com/manosenaccion/",
+    icon: "instagram",
+  },
+  {
+    id: "social-3",
+    position: 3,
+    name: "X",
+    url: "https://x.com/manosenaccion",
+    icon: "x",
+  },
+  {
+    id: "social-4",
+    position: 4,
+    name: "Facebook",
+    url: "https://www.facebook.com/manosenaccion/",
+    icon: "facebook",
+  },
+];
+
+function sortedSocialLinks(links: MockSocialLink[]): MockSocialLink[] {
+  return [...links].sort(
+    (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+  );
+}
+
+async function mockSocialLinksApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  const links: MockSocialLink[] =
+    options.socialLinks === null
+      ? []
+      : (options.socialLinks ?? socialLinksSeed).map((link) => ({ ...link }));
+  let sequence = links.length;
+
+  await page.route(
+    (url) => url.pathname === "/social-links",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          url?: string;
+          icon?: MockSocialLink["icon"];
+        };
+        const icon = body.icon ?? "other";
+
+        if (icon !== "other" && links.some((link) => link.icon === icon)) {
+          await fulfillJson(
+            route,
+            { message: "Ya existe una red social con ese ícono" },
+            409,
+          );
+          return;
+        }
+
+        sequence += 1;
+        const created: MockSocialLink = {
+          id: `social-${sequence}`,
+          position: Math.max(...links.map((item) => item.position), 0) + 1,
+          name: String(body.name ?? "Red social").trim(),
+          url: String(body.url ?? "").trim(),
+          icon,
+        };
+        links.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, sortedSocialLinks(links));
+    },
+  );
+
+  await page.route(
+    (url) => /^\/social-links\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").pop() ?? "",
+      );
+      const current = links.find((link) => link.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          url?: string;
+          icon?: MockSocialLink["icon"];
+          position?: number;
+        };
+
+        if (
+          body.icon !== undefined &&
+          body.icon !== "other" &&
+          links.some(
+            (link) => link.id !== current.id && link.icon === body.icon,
+          )
+        ) {
+          await fulfillJson(
+            route,
+            { message: "Ya existe una red social con ese ícono" },
+            409,
+          );
+          return;
+        }
+
+        if (body.name !== undefined) current.name = String(body.name).trim();
+        if (body.url !== undefined) current.url = String(body.url).trim();
+        if (body.icon !== undefined) current.icon = body.icon;
+        if (body.position !== undefined) current.position = body.position;
+
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        links.splice(links.indexOf(current), 1);
+        links.forEach((link) => {
+          if (link.position > current.position) link.position -= 1;
+        });
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { links };
+}
+
+type MockSiteLogo = {
+  imageUrl: string | null;
+  updatedAt: string | null;
+};
+
+async function mockSiteLogoApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  const customLogoVariants = [
+    "/file.svg",
+    "/next.svg",
+    "/vercel.svg",
+    "/window.svg",
+  ];
+  let currentImageUrl: string | null = options.siteLogo ?? null;
+  let sequence = 0;
+
+  const currentLogo = (): MockSiteLogo => ({
+    imageUrl: currentImageUrl,
+    updatedAt: currentImageUrl ? new Date().toISOString() : null,
+  });
+
+  await page.route(
+    (url) => url.pathname === "/site-logo",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        if (currentImageUrl) {
+          await fulfillJson(
+            route,
+            { message: "El logo del sitio ya fue cargado" },
+            409,
+          );
+          return;
+        }
+
+        currentImageUrl =
+          customLogoVariants[sequence % customLogoVariants.length];
+        sequence += 1;
+        await fulfillJson(route, currentLogo(), 201);
+        return;
+      }
+
+      if (method === "PATCH") {
+        if (!currentImageUrl) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        currentImageUrl =
+          customLogoVariants[sequence % customLogoVariants.length];
+        sequence += 1;
+        await fulfillJson(route, currentLogo());
+        return;
+      }
+
+      if (method === "DELETE") {
+        if (!currentImageUrl) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        currentImageUrl = null;
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, currentLogo());
+    },
+  );
+
+  return { getSiteLogo: () => currentLogo() };
+}
+
+async function mockMissionVisionApi(
+  page: Page,
+  options: MockApiOptions = {},
+) {
+  let current: MockMissionVision | null = options.emptyMissionVision
+    ? null
+    : { ...missionVisionSeed };
+
+  await page.route(
+    (url) => url.pathname === "/mission-vision",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        if (current) {
+          await fulfillJson(
+            route,
+            { message: "La información institucional ya existe" },
+            409,
+          );
+          return;
+        }
+
+        const body = route.request().postDataJSON() as {
+          whoWeAre?: string;
+          mission?: string;
+          vision?: string;
+        };
+        current = {
+          whoWeAre: String(body.whoWeAre ?? "").trim() || null,
+          mission: String(body.mission ?? "").trim() || null,
+          vision: String(body.vision ?? "").trim() || null,
+          updatedAt: new Date().toISOString(),
+        };
+        await fulfillJson(route, current, 201);
+        return;
+      }
+
+      if (method === "PATCH") {
+        if (!current) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        const body = route.request().postDataJSON() as {
+          whoWeAre?: string;
+          mission?: string;
+          vision?: string;
+        };
+        if (body.whoWeAre !== undefined) {
+          current.whoWeAre = String(body.whoWeAre).trim() || null;
+        }
+        if (body.mission !== undefined) {
+          current.mission = String(body.mission).trim() || null;
+        }
+        if (body.vision !== undefined) {
+          current.vision = String(body.vision).trim() || null;
+        }
+        current.updatedAt = new Date().toISOString();
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        if (!current) {
+          await fulfillJson(route, { message: "No encontrado" }, 404);
+          return;
+        }
+
+        current = null;
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(
+        route,
+        current ?? {
+          whoWeAre: null,
+          mission: null,
+          vision: null,
+          updatedAt: null,
+        },
+      );
+    },
+  );
+
+  return { getMissionVision: () => current };
+}
+
+type MockTransferSettings = {
+  bankName: string | null;
+  accountType: string | null;
+  accountNumber: string | null;
+  cbu: string | null;
+  alias: string | null;
+  legalName: string | null;
+  cuit: string | null;
+  holder: string | null;
+  donarOnlineUrl: string | null;
+  helpUrl: string | null;
+};
+
+async function mockSettingsApi(page: Page) {
+  const contact = {
+    corporateEmail: "info@example.com",
+    volunteerEmail: "voluntarios@example.com",
+    donationEmail: "donaciones@example.com",
+  };
+  let whatsappPhone: string | null = "5491112345678";
+  let mercadoPago = {
+    configured: false,
+    updatedAt: null as string | null,
+    source: null as "database" | "environment" | null,
+  };
+  let transfer: MockTransferSettings = {
+    bankName: "Banco Galicia",
+    accountType: null,
+    accountNumber: "0000604 6689-8",
+    cbu: "0070689220000000604688",
+    alias: "MANOS.EN.ACCION.GAL",
+    legalName: "Asociación Civil Manos en Acción para el Desarrollo Social",
+    cuit: "30-71154835-8",
+    holder: null,
+    donarOnlineUrl: "https://donaronline.org/manos-en-accion",
+    helpUrl: null,
+  };
+
+  await page.route("**/api/settings/admin", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    await fulfillJson(route, {
+      contact,
+      whatsappPhone,
+      donations: { mercadoPago, transfer },
+    });
+  });
+
+  await page.route("**/api/settings/public", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    await fulfillJson(route, { whatsappPhone, donations: transfer });
+  });
+
+  await page.route("**/api/settings/contact", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    const body = route.request().postDataJSON() as {
+      corporateEmail?: string;
+      volunteerEmail?: string;
+      donationEmail?: string;
+    };
+    contact.corporateEmail = String(body.corporateEmail ?? "").trim();
+    contact.volunteerEmail = String(body.volunteerEmail ?? "").trim();
+    contact.donationEmail = String(body.donationEmail ?? "").trim();
+    await fulfillJson(route, contact);
+  });
+
+  await page.route("**/api/settings/whatsapp", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    const body = route.request().postDataJSON() as { whatsappPhone?: string };
+    whatsappPhone = String(body.whatsappPhone ?? "").replace(/\D/g, "");
+    await fulfillJson(route, { whatsappPhone });
+  });
+
+  await page.route("**/api/settings/donations/mercadopago", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    mercadoPago = {
+      configured: true,
+      updatedAt: new Date().toISOString(),
+      source: "database",
+    };
+    await fulfillJson(route, { configured: true });
+  });
+
+  await page.route("**/api/settings/donations/transfer", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    transfer = Object.fromEntries(
+      Object.keys(transfer).map((field) => {
+        const value = body[field];
+        return [field, typeof value === "string" && value.trim() ? value.trim() : null];
+      }),
+    ) as MockTransferSettings;
+    await fulfillJson(route, transfer);
+  });
+
+  return { contact, transfer, getWhatsAppPhone: () => whatsappPhone };
+}
+
+async function mockUsersApi(page: Page) {
+  const users: AuthUser[] = [
+    {
+      id: "admin-1",
+      email: "admin@example.com",
+      name: "Admin",
+      role: "admin",
+    },
+    {
+      id: "editor-1",
+      email: "editor@example.com",
+      name: "Editor",
+      role: "editor",
+    },
+  ];
+  let sequence = users.length;
+
+  await page.route(
+    (url) => url.pathname === "/users",
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      if (method === "POST") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          email?: string;
+          password?: string;
+        };
+        const email = String(body.email ?? "").trim().toLowerCase();
+
+        if (users.some((user) => user.email === email)) {
+          await fulfillJson(route, { message: "Duplicado" }, 409);
+          return;
+        }
+
+        sequence += 1;
+        const created: AuthUser = {
+          id: `editor-${sequence}`,
+          email,
+          name: String(body.name ?? "Editor").trim(),
+          role: "editor",
+        };
+        users.push(created);
+        await fulfillJson(route, created, 201);
+        return;
+      }
+
+      await fulfillJson(route, users);
+    },
+  );
+
+  await page.route(
+    (url) => /^\/users\/[^/]+\/password\/reset$/.test(url.pathname),
+    async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, { temporaryPassword: "TempPassword123456" });
+    },
+  );
+
+  await page.route(
+    (url) => /^\/users\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const method = route.request().method();
+
+      if (method === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      const id = decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").pop() ?? "",
+      );
+      const current = users.find((user) => user.id === id);
+
+      if (!current) {
+        await fulfillJson(route, { message: "No encontrado" }, 404);
+        return;
+      }
+
+      if (method === "PATCH") {
+        const body = route.request().postDataJSON() as {
+          name?: string;
+          email?: string;
+        };
+        if (body.name !== undefined) current.name = body.name.trim();
+        if (body.email !== undefined) {
+          current.email = body.email.trim().toLowerCase();
+        }
+        await fulfillJson(route, current);
+        return;
+      }
+
+      if (method === "DELETE") {
+        users.splice(users.indexOf(current), 1);
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+
+      await fulfillJson(route, current);
+    },
+  );
+
+  return { users };
+}
+
 export async function mockAuthApi(
   page: Page,
   options: MockAuthOptions = {},
@@ -869,10 +1659,18 @@ export async function mockAuthApi(
 
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const contactRequests: ContactRequest[] = [];
+  const volunteerRequests: MessageRequest[] = [];
+  const donationRequests: MessageRequest[] = [];
   const banners = await mockBannersApi(page);
   const news = await mockNewsApi(page, options);
   const focusAreas = await mockFocusAreasApi(page, options);
   const team = await mockTeamMembersApi(page);
+  const missionVision = await mockMissionVisionApi(page, options);
+  const siteLogo = await mockSiteLogoApi(page, options);
+  const socialLinks = await mockSocialLinksApi(page, options);
+  const sponsors = await mockSponsorsApi(page);
+  const settings = await mockSettingsApi(page);
+  const users = await mockUsersApi(page);
 
   await page.route("**/api/contact/corporate", async (route) => {
     if (route.request().method() === "OPTIONS") {
@@ -894,11 +1692,59 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     });
   });
 
+  await page.route("**/api/contact/volunteer", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    volunteerRequests.push(route.request().postDataJSON() as MessageRequest);
+
+    if (options.contactStatus && options.contactStatus >= 400) {
+      await fulfillJson(route, { message: "Error" }, options.contactStatus);
+      return;
+    }
+
+    await fulfillJson(route, {
+      message: options.contactMessage ?? "Consulta enviada correctamente.",
+    });
+  });
+
+  await page.route("**/api/contact/donation", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+
+    donationRequests.push(route.request().postDataJSON() as MessageRequest);
+
+    if (options.contactStatus && options.contactStatus >= 400) {
+      await fulfillJson(route, { message: "Error" }, options.contactStatus);
+      return;
+    }
+
+    await fulfillJson(route, {
+      message: options.contactMessage ?? "Consulta enviada correctamente.",
+    });
+  });
+
   return {
     contactRequests,
+    volunteerRequests,
+    donationRequests,
     banners: banners.banners,
     news: news.news,
     focusAreas: focusAreas.areas,
     teamMembers: team.members,
+    get missionVision() {
+      return missionVision.getMissionVision();
+    },
+    get siteLogo() {
+      return siteLogo.getSiteLogo();
+    },
+    socialLinks: socialLinks.links,
+    sponsors: sponsors.sponsors,
+    settings: settings.contact,
+    users: users.users,
   };
 }

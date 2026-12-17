@@ -1,18 +1,22 @@
 import { api } from "./api";
 
 export type NewsCategory =
-  | "Institucional"
-  | "Actividades"
+  | "Actividades Río Luján"
+  | "Actividades Luchetti"
   | "Voluntariado"
-  | "Proyectos"
-  | "General";
+  | "Gastronomía con Propósito"
+  | "Eventos"
+  | "Donaciones"
+  | "Peluquería Social";
 
 export const NEWS_CATEGORIES: NewsCategory[] = [
-  "Institucional",
-  "Actividades",
+  "Actividades Río Luján",
+  "Actividades Luchetti",
   "Voluntariado",
-  "Proyectos",
-  "General",
+  "Gastronomía con Propósito",
+  "Eventos",
+  "Donaciones",
+  "Peluquería Social",
 ];
 
 export interface PublicNews {

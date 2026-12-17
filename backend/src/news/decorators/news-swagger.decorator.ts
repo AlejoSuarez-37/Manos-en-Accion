@@ -13,7 +13,7 @@ const newsFields = {
   category: {
     type: 'string',
     enum: [...newsCategories],
-    example: 'Institucional',
+    example: 'Eventos',
   },
 };
 

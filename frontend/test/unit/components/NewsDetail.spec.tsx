@@ -24,7 +24,7 @@ const news = {
   bodyHtml:
     "<p>Una jornada para compartir.</p><h2>Aprender haciendo</h2><p>Cada persona pudo aportar su experiencia.</p>",
   publishedAt: "2026-01-15T12:00:00.000Z",
-  category: "Institucional" as const,
+  category: "Eventos" as const,
   authorId: null,
   imageUrl: "/logo.jpg",
 };
@@ -36,7 +36,7 @@ const related = [
     subtitle: "Construir nuevas oportunidades.",
     excerpt: "Construir nuevas oportunidades.",
     publishedAt: "2026-01-10T12:00:00.000Z",
-    category: "Institucional" as const,
+    category: "Eventos" as const,
     authorId: null,
     imageUrl: "/logo.jpg",
   },
@@ -46,7 +46,7 @@ const related = [
     subtitle: "El valor de poner el tiempo al servicio de otros.",
     excerpt: "El valor de poner el tiempo al servicio de otros.",
     publishedAt: "2026-01-05T12:00:00.000Z",
-    category: "Proyectos" as const,
+    category: "Donaciones" as const,
     authorId: null,
     imageUrl: "/logo.jpg",
   },
@@ -71,7 +71,7 @@ describe("NewsDetail", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Un encuentro para compartir.")).toBeInTheDocument();
-    expect(screen.getAllByText("Institucional").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Eventos").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("heading", { level: 2, name: "Aprender haciendo" }),
     ).toBeInTheDocument();
