@@ -21,6 +21,7 @@ test("abre el menú mobile y navega al taller destacado", async ({ page }) => {
     "Contacto",
     "Noticias",
     "Gastronomía con Propósito",
+    "¿Quienes nos Ayudan?",
     "Cómo sumar tus manos",
   ]);
 
