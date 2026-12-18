@@ -1,0 +1,150 @@
+@startuml diagrama_de_secuencia
+title Diagrama de secuencia — Manos en Acción
+
+actor "Usuario" as User
+actor "Editor" as Editor
+participant "Frontend\n(Next.js)" as FE
+participant "Backend\n(NestJS)" as BE
+database "PostgreSQL\n(TypeORM)" as DB
+participant "Mercado Pago\nCheckout API" as MP
+participant "Cloudinary" as Cloud
+
+== 1. Usuario accede al panel de noticias y lee una noticia ==
+
+group Listado público de noticias
+    User -> FE: Ingresa a /noticias
+    FE -> BE: GET /news?page=1&limit=10
+    BE -> DB: Consulta noticias paginadas\n(orden publishedAt DESC)
+    DB --> BE: Noticias y total
+    BE -> BE: Mapea excerpt y URLs de imagen
+    BE --> FE: 200 { items, total, page, limit, totalPages }
+    FE --> User: Muestra listado con búsqueda, categoría y paginación
+end
+
+group Lectura de una noticia
+    User -> FE: Selecciona una noticia del listado
+    FE -> BE: GET /news/:id
+    BE -> DB: Busca noticia por id
+    alt Noticia encontrada
+        DB --> BE: Noticia con body_html y autor
+        BE -> BE: Devuelve bodyHtml sanitizado e imageUrl
+        BE --> FE: 200 detalle de la noticia
+        FE --> User: Renderiza título, categoría, fecha, imagen y contenido
+    else Noticia inexistente
+        DB --> BE: null
+        BE --> FE: 404 Not Found
+        FE --> User: Muestra "No encontramos la noticia"
+    end
+end
+
+== 2. Usuario realiza una donación con Mercado Pago ==
+
+group Carga de la página de donaciones
+    User -> FE: Ingresa al sitio y accede a /donaciones
+    FE -> BE: GET /api/settings/public
+    BE -> DB: Lee configuración pública en app_settings
+    DB --> BE: Datos de transferencia y enlaces
+    BE --> FE: 200 { whatsappPhone, donations }
+    FE --> User: Muestra Mercado Pago y medios alternativos
+end
+
+group Creación de la preferencia de pago
+    User -> FE: Ingresa un monto y confirma la donación
+    FE -> FE: Valida monto numérico (1 a 5.000.000)
+    alt Monto inválido
+        FE --> User: Muestra error de validación
+    else Monto válido
+        FE -> BE: POST /api/donations/mercadopago/preference\n{ amount }
+        BE -> DB: Busca mercadopago.accessToken en app_settings
+        DB --> BE: Token cifrado o null
+        BE -> BE: Descifra token o usa MERCADOPAGO_ACCESS_TOKEN
+
+        alt Sin token configurado
+            BE --> FE: 503 Mercado Pago no configurado
+            FE --> User: Muestra error de configuración
+        else Token disponible
+            BE -> MP: createPreference(amount, externalReference, back URLs)
+            alt Mercado Pago responde correctamente
+                MP --> BE: preference_id + init_point
+                BE --> FE: 200 { init_point, preference_id }
+                FE --> User: Redirige a init_point\n(Checkout de Mercado Pago)
+            else Error del proveedor
+                MP --> BE: Error de Mercado Pago
+                BE --> FE: 502 No se pudo generar la preferencia
+                FE --> User: Muestra error en la página
+            end
+        end
+    end
+end
+
+note over BE, DB
+    La donación no se persiste ni se consulta su estado;
+    solo se crea la preferencia de pago.
+end note
+
+== 3. Editor se loguea y crea un nuevo banner ==
+
+group Inicio de sesión del editor
+    Editor -> FE: Ingresa email y contraseña en /login
+    FE -> BE: POST /auth/login { email, password }
+    BE -> DB: Busca usuario por email\n(incluye password_hash)
+    DB --> BE: Usuario y hash
+
+    alt Credenciales inválidas
+        BE --> FE: 401 Unauthorized
+        FE --> Editor: Muestra error de acceso
+    else Credenciales válidas
+        BE -> BE: Verifica contraseña\n(y rehash si corresponde)
+        BE -> DB: Crea sesión en auth_sessions
+        DB --> BE: Sesión persistida
+        BE --> FE: 200 usuario público\n+ Set-Cookie HttpOnly
+        FE -> BE: GET /auth/me (con cookie)
+        BE --> FE: 200 { id, email, name, role: editor }
+        FE --> Editor: Redirige a /admin
+    end
+end
+
+group Alta de banner
+    Editor -> FE: Navega a /admin/banners y selecciona una imagen
+    FE -> FE: Valida JPG/PNG/WebP <= 5 MiB\ny muestra vista previa
+
+    alt Archivo inválido
+        FE --> Editor: Muestra error de validación
+    else Archivo válido
+        FE -> BE: POST /banners\n(multipart image + cookie de sesión)
+        BE -> BE: Valida sesión y ContentPolicy.manage
+
+        alt Sin sesión o sin permisos
+            BE --> FE: 401 / 403
+            FE --> Editor: Redirige a /login o muestra error
+        else Autorizado
+            BE -> DB: Busca última posición del carrusel
+            DB --> BE: max(position)
+            BE -> Cloud: uploadImage(file, BANNER_IMAGE_RULE)
+
+            alt Subida exitosa
+                Cloud --> BE: public_id (key) + URL
+                BE -> BE: position = max + 1\ncrea banner con imageKey
+                BE -> DB: INSERT banner
+
+                alt Guardado exitoso
+                    DB --> BE: Banner persistido
+                    BE --> FE: 201 { id, position, imageUrl }\n(sin imageKey)
+                    FE -> FE: Actualiza el listado de banners
+                    FE --> Editor: Muestra confirmación de alta
+                else Error al guardar en PostgreSQL
+                    DB --> BE: Error de base de datos
+                    BE -> Cloud: delete(imageKey) (rollback best-effort)
+                    BE --> FE: 500 Internal Server Error
+                    FE --> Editor: Muestra error
+                end
+            else Error en Cloudinary
+                Cloud --> BE: Error del proveedor
+                BE --> FE: 502 Bad Gateway
+                FE --> Editor: Muestra error de carga
+            end
+        end
+    end
+end
+
+@enduml

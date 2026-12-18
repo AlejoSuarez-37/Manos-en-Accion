@@ -68,7 +68,6 @@ class TeamMember <<team_members>> {
   position : int
   name : varchar
   role : varchar
-  bio : varchar
   image_key : varchar
   created_at : timestamp
   updated_at : timestamp
