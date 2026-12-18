@@ -105,7 +105,6 @@ type MockTeamMember = {
   position: number;
   name: string;
   role: string;
-  bio: string | null;
   imageUrl: string;
 };
 
@@ -114,7 +113,6 @@ const teamMemberSeed: MockTeamMember = {
   position: 1,
   name: "Ana Pérez",
   role: "Coordinadora",
-  bio: "Coordina los talleres de la organización.",
   imageUrl: "/logo.jpg",
 };
 
@@ -869,7 +867,6 @@ async function mockTeamMembersApi(page: Page) {
           position: Math.max(...members.map((item) => item.position), 0) + 1,
           name: readFormValue(route, "name") ?? "Integrante sin nombre",
           role: readFormValue(route, "role") ?? "",
-          bio: null,
           imageUrl: "/logo.jpg",
         };
         members.push(created);

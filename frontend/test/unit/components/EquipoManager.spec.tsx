@@ -37,7 +37,6 @@ const member1: PublicTeamMember = {
   position: 1,
   name: "Ana Pérez",
   role: "Coordinadora",
-  bio: null,
   imageUrl: "/logo.jpg",
 };
 
@@ -46,7 +45,6 @@ const member2: PublicTeamMember = {
   position: 2,
   name: "Bruno Díaz",
   role: "Voluntario",
-  bio: null,
   imageUrl: "/logo.jpg",
 };
 

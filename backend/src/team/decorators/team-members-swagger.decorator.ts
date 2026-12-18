@@ -4,7 +4,6 @@ import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
 const teamMemberFields = {
   name: { type: 'string', example: 'Ana Pérez' },
   role: { type: 'string', example: 'Coordinadora' },
-  bio: { type: 'string', example: 'Breve biografía' },
 };
 
 const imageField = {
@@ -50,7 +49,7 @@ export function ApiCreateTeamMember() {
     ApiOperation({
       summary: 'Crear miembro del equipo',
       description:
-        'Crea un integrante con nombre, rol, biografía opcional y fotografía. La posición se asigna como max(position) + 1. La imagen se sube a Cloudinary y se recorta a 1:1 al construir su URL.',
+        'Crea un integrante con nombre, rol y fotografía. La posición se asigna como max(position) + 1. La imagen se sube a Cloudinary y se recorta a 1:1 al construir su URL.',
     }),
     ApiBody({
       description: 'Datos del miembro y archivo de imagen',

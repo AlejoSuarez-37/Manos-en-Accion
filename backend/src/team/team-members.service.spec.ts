@@ -18,7 +18,6 @@ const miembro = (overrides: Partial<TeamMember> = {}): TeamMember =>
     position: 1,
     name: 'Ana Pérez',
     role: 'Coordinadora',
-    bio: 'Biografía',
     imageKey: 'team-members/ana.png',
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -79,7 +78,7 @@ describe('TeamMembersService', () => {
 
   it('sube la imagen al crear y guarda solo la clave', async () => {
     const resultado = await service.create(
-      { name: 'Ana', role: 'Coordinadora', bio: undefined },
+      { name: 'Ana', role: 'Coordinadora' },
       archivo(),
     );
 
@@ -91,11 +90,11 @@ describe('TeamMembersService', () => {
       position: 1,
       name: 'Ana',
       role: 'Coordinadora',
-      bio: null,
       imageKey: 'team-members/nueva.png',
     });
     expect(resultado.imageUrl).toContain('team-members/nueva.png');
     expect(resultado).not.toHaveProperty('imageKey');
+    expect(resultado).not.toHaveProperty('bio');
   });
 
   it('asigna la última posición más uno al crear', async () => {
