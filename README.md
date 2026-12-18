@@ -8,8 +8,8 @@ El sitio busca convertirse en la carta de presentación formal de la ONG: mostra
 
 ## Características principales
 
-- **Sitio público**: landing con carrusel de banners, noticias, ejes de acción y talleres (con PDF descargable), equipo, aliados/patrocinadores, formulario de contacto, página "Cómo sumar tus manos", donaciones (Mercado Pago, transferencia, Donar Online y Help) y widget de WhatsApp.
-- **Panel de administración** (`/admin`): gestión de banners, noticias, ejes/talleres, equipo, marcas y configuración del sitio (correos, WhatsApp, Mercado Pago, datos de transferencia y editores), diferenciando roles **admin** y **editor**.
+- **Sitio público**: landing con carrusel de banners, noticias, ejes de acción y talleres (con PDF descargable), información institucional (“Quiénes somos”, misión y visión), equipo, aliados/patrocinadores, formulario de contacto, página "Cómo sumar tus manos", donaciones (Mercado Pago, transferencia, Donar Online y Help), logo y redes sociales configurables, y widget de WhatsApp.
+- **Panel de administración** (`/admin`): gestión de banners, logo del sitio, redes sociales, noticias, ejes/talleres, “Quiénes somos”, equipo, marcas y configuración del sitio (correos, WhatsApp, Mercado Pago, datos de transferencia y editores), diferenciando roles **admin** y **editor**.
 - **API REST**: NestJS + TypeORM + PostgreSQL, autenticación por sesiones con cookie HttpOnly, validación con Zod, almacenamiento de imágenes/PDF en Cloudinary, envío de correo y Mercado Pago.
 
 ## Stack
@@ -66,7 +66,7 @@ Luego levantar la API:
 npm run start:dev
 ```
 
-Al iniciar se ejecutan automáticamente las migraciones y los seeds idempotentes (usuario admin y ejes/talleres iniciales). La API queda en `http://localhost:3001` y la documentación Swagger en `http://localhost:3001/docs`.
+Al iniciar se ejecutan automáticamente las migraciones y los seeds idempotentes (usuario admin, ejes/talleres, información institucional y redes sociales iniciales). La API queda en `http://localhost:3001` y la documentación Swagger en `http://localhost:3001/docs`.
 
 ### 2. Frontend
 
