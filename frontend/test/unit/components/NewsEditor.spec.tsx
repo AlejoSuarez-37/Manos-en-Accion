@@ -98,6 +98,19 @@ describe("NewsEditor", () => {
     expect(screen.getAllByText("Donaciones").length).toBeGreaterThan(0);
   });
 
+  it("muestra la vista previa del listado sin enlace ni botón Ver más", () => {
+    render(
+      <NewsEditor
+        news={existingNews}
+        onSaved={vi.fn()}
+        onCancelEdit={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ver más")).not.toBeInTheDocument();
+  });
+
   it("valida los campos obligatorios antes de enviar", async () => {
     const user = userEvent.setup();
     render(
