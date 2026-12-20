@@ -103,6 +103,9 @@ export const sanitizeFileName = (originalName: string): string =>
     .toLowerCase()
     .slice(0, 40);
 
+export const sanitizePdfBaseName = (originalName: string): string =>
+  sanitizeFileName(originalName.replace(/\.pdf$/i, ''));
+
 export const buildPublicId = (
   rule: { folder: string },
   originalName: string,
@@ -111,4 +114,14 @@ export const buildPublicId = (
   return base
     ? `${rule.folder}/${base}-${randomUUID()}`
     : `${rule.folder}/${randomUUID()}`;
+};
+
+export const buildPdfPublicId = (
+  rule: { folder: string },
+  originalName: string,
+): string => {
+  const base = sanitizePdfBaseName(originalName);
+  return base
+    ? `${rule.folder}/${base}-${randomUUID()}.pdf`
+    : `${rule.folder}/${randomUUID()}.pdf`;
 };

@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v2 as cloudinary } from 'cloudinary';
-import { buildPublicId, sanitizeFileName } from './image-rules.js';
+import {
+  buildPdfPublicId,
+  buildPublicId,
+  sanitizePdfBaseName,
+} from './image-rules.js';
 import type {
   ImageRule,
   PdfRule,
@@ -46,7 +50,7 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
     const result = await cloudinary.uploader.upload(
       `data:${mime};base64,${file.buffer.toString('base64')}`,
       {
-        public_id: buildPublicId(rule, file.originalname),
+        public_id: buildPdfPublicId(rule, file.originalname),
         resource_type: 'raw',
         overwrite: false,
       },
@@ -78,10 +82,11 @@ export class CloudinaryStorageAdapter implements StorageAdapter {
   }
 
   getPdfUrl(key: string, rule: PdfRule, name?: string): string {
+    const baseName = name ? sanitizePdfBaseName(name) : '';
     return cloudinary.url(key, {
       secure: true,
       resource_type: 'raw',
-      flags: name ? `attachment:${sanitizeFileName(name)}` : 'attachment',
+      flags: baseName ? `attachment:${baseName}` : 'attachment',
     });
   }
 
