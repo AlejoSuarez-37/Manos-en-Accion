@@ -1,9 +1,11 @@
 import {
   BANNER_IMAGE_RULE,
+  buildPdfPublicId,
   buildPublicId,
   detectImageMime,
   detectPdfMime,
   hasPdfExtension,
+  sanitizePdfBaseName,
   sanitizeFileName,
   TEAM_IMAGE_RULE,
   PDF_RULE,
@@ -47,10 +49,14 @@ describe('reglas de imágenes', () => {
     expect(hasPdfExtension('programa.docx')).toBe(false);
   });
 
-  it('genera claves de PDF dentro de la carpeta correspondiente', () => {
-    expect(buildPublicId(PDF_RULE, 'Programa del taller.pdf')).toMatch(
-      /^workshops\/pdfs\/programadeltallerpdf-[0-9a-f-]{36}$/,
+  it('genera claves de PDF con extensión dentro de la carpeta correspondiente', () => {
+    expect(buildPdfPublicId(PDF_RULE, 'Programa del taller.PDF')).toMatch(
+      /^workshops\/pdfs\/programadeltaller-[0-9a-f-]{36}\.pdf$/,
     );
+    expect(buildPdfPublicId(PDF_RULE, '!!!.pdf')).toMatch(
+      /^workshops\/pdfs\/[0-9a-f-]{36}\.pdf$/,
+    );
+    expect(sanitizePdfBaseName('Guía del taller.pdf')).toBe('guiadeltaller');
   });
 
   it('define la regla de equipo en 1:1 y hasta 5 MiB', () => {

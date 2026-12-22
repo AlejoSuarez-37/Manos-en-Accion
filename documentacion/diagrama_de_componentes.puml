@@ -1,0 +1,190 @@
+@startuml diagrama_de_componentes
+
+<style>
+component {
+    BackgroundColor #f1f8ff
+    BorderColor #0366d6
+}
+database {
+    BackgroundColor #fff5ed
+    BorderColor #d15700
+}
+</style>
+
+skinparam Style strictuml
+left to right direction
+
+title Diagrama de componentes — Manos en Acción
+
+package "Frontend Next.js 16 (App Router)" {
+    component [Sitio Público] as FE_Public
+    component [Widget WhatsApp] as FE_WhatsApp
+    component [Contacto Empresarial] as FE_Contact
+    component [Cómo Sumar tus Manos] as FE_Sumar
+    component [Donaciones] as FE_Donations
+    component [Autenticación y Cuenta] as FE_Auth
+    component [Panel: Medios y Aliados] as FE_AdminMedia
+    component [Panel: Contenido] as FE_AdminContent
+    component [Panel: Configuración] as FE_AdminConfig
+
+    note bottom of FE_Public
+        Incluye la landing y páginas públicas:
+        SiteHeader, SiteFooter, SiteLogo, SocialLinks,
+        BannersSection, NewsSection, FocusAreasSection,
+        AboutSection, SponsorsSection y páginas de detalle.
+    end note
+
+    note bottom of FE_Auth
+        LoginForm, AdminShell, AdminSidebar y AccountManager.
+    end note
+
+    note bottom of FE_AdminMedia
+        BannersManager, SiteLogoManager,
+        RedesManager y SponsorsManager.
+    end note
+
+    note bottom of FE_AdminContent
+        NewsManager/NewsEditor, EjesManager/EjesEditor,
+        QuienesSomosManager y EquipoManager.
+    end note
+
+    note bottom of FE_AdminConfig
+        ConfiguracionManager, formularios de configuración
+        y EditorsManager.
+    end note
+}
+
+package "Backend API NestJS 12" {
+    component [AuthController / AuthService] as BE_Auth
+    component [UsersController / UsersService] as BE_Users
+    component [BannersController / BannersService] as BE_Banners
+    component [NewsController / NewsService] as BE_News
+    component [TeamMembersController / TeamMembersService] as BE_TeamMembers
+    component [FocusAreasController / FocusAreasService] as BE_FocusAreas
+    component [WorkshopsController / WorkshopsService] as BE_Workshops
+    component [SponsorsController / SponsorsService] as BE_Sponsors
+    component [MissionVisionController / MissionVisionService] as BE_MissionVision
+    component [SiteLogoController / SiteLogoService] as BE_SiteLogo
+    component [SocialLinksController / SocialLinksService] as BE_SocialLinks
+    component [Settings Controllers / SettingsService] as BE_Settings
+    component [ContactController / ContactService] as BE_Contact
+    component [DonationsController / DonationsService] as BE_Donations
+    component [StorageService / StorageAdapter] as BE_Storage
+    component [MailModule / MailSender] as BE_Mail
+    component [MercadoPagoClient] as BE_MPClient
+    component [NewsExpirationJob] as BE_NewsExpiration
+
+    note bottom of BE_Auth
+        Sesión persistente con cookie HttpOnly.
+        Las rutas privadas usan ContentPolicy o AdminPolicy.
+    end note
+
+    note bottom of BE_Storage
+        Valida MIME real y tamaño; los binarios se guardan en Cloudinary
+        y PostgreSQL conserva solamente las claves.
+    end note
+}
+
+database "PostgreSQL (TypeORM)" {
+    [users] as DB_Users
+    [auth_sessions] as DB_Sessions
+    [app_settings] as DB_Settings
+    [news] as DB_News
+    [team_members] as DB_TeamMembers
+    [banners] as DB_Banners
+    [sponsors] as DB_Sponsors
+    [focus_areas] as DB_FocusAreas
+    [workshops] as DB_Workshops
+    [mission_vision] as DB_MissionVision
+    [site_logo] as DB_SiteLogo
+    [social_links] as DB_SocialLinks
+}
+
+package "Servicios externos" {
+    component [Cloudinary API] as EXT_Cloudinary
+    component [SMTP / FileTransport] as EXT_Mail
+    component [Mercado Pago Checkout API] as EXT_MercadoPago
+}
+
+' ---- Frontend público y formularios hacia Backend ----
+
+FE_Public --> BE_Banners : GET /banners
+FE_Public --> BE_News : GET /news\nGET /news/:id
+FE_Public --> BE_FocusAreas : GET /focus-areas\nGET /focus-areas/:id
+FE_Public --> BE_Workshops : GET /workshops\nGET /workshops/:id
+FE_Public --> BE_TeamMembers : GET /team-members
+FE_Public --> BE_Sponsors : GET /sponsors
+FE_Public --> BE_MissionVision : GET /mission-vision
+FE_Public --> BE_SiteLogo : GET /site-logo
+FE_Public --> BE_SocialLinks : GET /social-links
+
+FE_WhatsApp --> BE_Settings : GET /api/settings/public
+FE_Contact --> BE_Contact : POST /api/contact/corporate
+FE_Sumar --> BE_Contact : POST /api/contact/volunteer\nPOST /api/contact/donation
+FE_Donations --> BE_Settings : GET /api/settings/public
+FE_Donations --> BE_Donations : POST /api/donations/mercadopago/preference
+
+' ---- Autenticación y panel administrativo hacia Backend ----
+
+FE_Auth --> BE_Auth : POST /auth/login\nPOST /auth/logout\nGET /auth/me\nPATCH /auth/me/password
+
+FE_AdminMedia --> BE_Banners : GET /banners\nPOST /banners\nPATCH /banners/:id\nDELETE /banners/:id
+FE_AdminMedia --> BE_SiteLogo : GET /site-logo\nPOST /site-logo\nPATCH /site-logo\nDELETE /site-logo
+FE_AdminMedia --> BE_SocialLinks : GET /social-links\nPOST /social-links\nPATCH /social-links/:id\nDELETE /social-links/:id
+FE_AdminMedia --> BE_Sponsors : GET /sponsors\nPOST /sponsors\nPATCH /sponsors/:id\nDELETE /sponsors/:id
+
+FE_AdminContent --> BE_News : GET /news\nGET /news/:id\nPOST /news/preview\nPOST /news\nPUT /news/:id\nPATCH /news/:id\nDELETE /news/:id
+FE_AdminContent --> BE_TeamMembers : GET /team-members\nPOST /team-members\nPATCH /team-members/:id\nDELETE /team-members/:id
+FE_AdminContent --> BE_FocusAreas : GET /focus-areas\nPOST /focus-areas\nPATCH /focus-areas/:id\nDELETE /focus-areas/:id
+FE_AdminContent --> BE_Workshops : GET /workshops\nPOST /workshops\nPATCH /workshops/:id\nDELETE /workshops/:id\nDELETE /workshops/:id/pdf
+FE_AdminContent --> BE_MissionVision : GET /mission-vision\nPOST /mission-vision\nPATCH /mission-vision\nDELETE /mission-vision
+
+FE_AdminConfig --> BE_Settings : GET /api/settings/admin\nPUT /api/settings/contact\nPUT /api/settings/whatsapp\nPUT /api/settings/donations/mercadopago\nPUT /api/settings/donations/transfer
+FE_AdminConfig --> BE_Users : GET /users\nPOST /users\nPATCH /users/:id\nPOST /users/:id/password/reset\nDELETE /users/:id
+
+' ---- Backend hacia PostgreSQL ----
+
+BE_Auth --> DB_Users : verifica credenciales\nactualiza hash
+BE_Auth --> DB_Sessions : crea / rota sesión
+
+BE_Users --> DB_Users : CRUD de editores
+BE_Users --> DB_Sessions : revoca sesiones
+
+BE_Banners --> DB_Banners : CRUD / orden
+BE_News --> DB_News : CRUD / paginado / purga
+BE_TeamMembers --> DB_TeamMembers : CRUD / orden
+BE_FocusAreas --> DB_FocusAreas : CRUD / orden
+BE_FocusAreas --> DB_Workshops : consulta talleres\nvalida baja
+BE_Workshops --> DB_Workshops : CRUD / PDF / orden
+BE_Workshops --> DB_FocusAreas : valida eje
+BE_Sponsors --> DB_Sponsors : CRUD
+BE_MissionVision --> DB_MissionVision : registro único
+BE_SiteLogo --> DB_SiteLogo : registro único
+BE_SocialLinks --> DB_SocialLinks : CRUD / orden
+BE_Settings --> DB_Settings : lectura / escritura cifrada
+
+BE_Contact --> BE_Settings : resuelve destinatario
+BE_Donations --> BE_Settings : resuelve access token
+
+BE_NewsExpiration --> BE_News : purgeExpired()\ninicio / cron diario 03:00
+
+' ---- Backend hacia storage, correo, pagos y otros módulos ----
+
+BE_Banners --> BE_Storage : upload / delete / getUrl
+BE_News --> BE_Storage : upload / delete / getUrl
+BE_TeamMembers --> BE_Storage : upload / delete / getUrl
+BE_FocusAreas --> BE_Storage : upload / delete / getUrl
+BE_Workshops --> BE_Storage : imagen y PDF
+BE_Sponsors --> BE_Storage : upload / delete / getUrl
+BE_SiteLogo --> BE_Storage : upload / delete / getUrl
+
+BE_Contact --> BE_Mail : envía correo
+BE_Donations --> BE_MPClient : crea preferencia
+
+' ---- Backend hacia servicios externos ----
+
+BE_Storage --> EXT_Cloudinary : subir / eliminar / getUrl
+BE_Mail --> EXT_Mail : SMTP o FileTransport
+BE_MPClient --> EXT_MercadoPago : API Checkout\ninit_point
+
+@enduml

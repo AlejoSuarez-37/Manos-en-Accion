@@ -1,0 +1,30 @@
+@startuml diagrama_casos_de_uso
+left to right direction
+skinparam shadowing false
+
+title Casos de uso — Manos en Acción
+
+actor Visitante as Visitante
+actor Editor as Editor
+
+rectangle "Manos en Acción" {
+  usecase "Acceder a la página" as Acceder
+  usecase "Donar" as Donar
+  usecase "Leer noticia" as LeerNoticia
+  usecase "Iniciar sesión" as IniciarSesion
+  usecase "Crear noticia" as CrearNoticia
+}
+
+Visitante --> Acceder
+Visitante --> Donar
+Visitante --> LeerNoticia
+
+Donar ..> Acceder : <<include>>
+LeerNoticia ..> Acceder : <<include>>
+
+Editor --> IniciarSesion
+Editor --> CrearNoticia
+
+CrearNoticia ..> IniciarSesion : <<include>>
+
+@enduml

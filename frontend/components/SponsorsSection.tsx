@@ -117,7 +117,7 @@ function SponsorCarousel({
               className="shrink-0 px-2 sm:px-3"
               style={{ flex: `0 0 ${100 / visible}%` }}
             >
-              <div className="h-24 animate-pulse rounded-xl bg-white/70" />
+              <div className="aspect-[2/1] animate-pulse rounded-xl bg-white/70" />
             </div>
           ))}
         </div>
@@ -270,14 +270,14 @@ function SponsorCarouselContent({
 
 function SponsorCard({ sponsor }: { sponsor: PublicSponsor }) {
   const card = (
-    <div className="flex h-24 items-center justify-center rounded-xl border border-line bg-white px-6 py-5 transition-colors group-hover:border-brand-blue/40">
+    <div className="aspect-[2/1] overflow-hidden rounded-xl border border-line bg-white transition-colors group-hover:border-brand-blue/40">
       <span className="relative block h-full w-full">
         <Image
           src={sponsor.imageUrl}
           alt={sponsor.name}
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 220px"
-          className="object-contain"
+          sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          className="object-cover"
         />
       </span>
     </div>

@@ -1,115 +1,180 @@
 @startuml diagrama_de_entidades
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide methods
+hide empty members
+
+title Modelo de entidades — Manos en Acción
 
 enum UserRole {
-    ADMIN
-    EDITOR
+  admin
+  editor
 }
 
-class User {
-    - id: number
-    - name: string
-    - email: string
-    - password: string
-    - role: UserRole
+enum SocialLinkIcon {
+  youtube
+  instagram
+  facebook
+  x
+  linkedin
+  tiktok
+  whatsapp
+  web
+  other
 }
 
-enum Category {
-    // queda para preguntarle a la ONG 
-    para que nos hagan saber que tipo de noticias necesitan
+class User <<users>> {
+  id : uuid
+  email : varchar
+  name : varchar
+  password_hash : varchar
+  role : user_role
 }
 
-class Publication {
-    - title: string
-    - subTitle: string
-    - category: Category
-    - body: string
-    - author: User
-    - publicationDate: Date
-    - image: string
+class AuthSession <<auth_sessions>> {
+  id : varchar
+  user_id : varchar
+  created_at : timestamptz
+  expires_at : timestamptz
+  last_active_at : timestamptz
+  mfa : jsonb
+  metadata : jsonb
 }
 
-class TeamMember {
-    - name: string
-    - lastName: string
-    - role: string
-    - image: string
+class AppSetting <<app_settings>> {
+  key : varchar
+  value : text
+  is_secret : boolean
+  updated_at : timestamptz
+  updated_by : uuid
 }
 
-class Workshop {
-    - title: string
-    - description: string
-    - image: string
-    - pdf: string | null
-    - pdfName: string | null
+class News <<news>> {
+  id : uuid
+  title : varchar
+  subtitle : varchar
+  body_html : text
+  published_at : timestamp
+  category : news_category
+  image_key : varchar
+  author_id : uuid
+  created_at : timestamp
+  updated_at : timestamp
 }
 
-class FocusArea {
-    - name: string
-    - image: string
-    - description: string
-    - workshops: Workshop[]
+class TeamMember <<team_members>> {
+  id : uuid
+  position : int
+  name : varchar
+  role : varchar
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
 }
 
-class Donation {
-    // Queda a definir todos juntos mas tarde cuando se valla a implementar.
+class Banner <<banners>> {
+  id : uuid
+  position : int
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
 }
 
-class Configuration {
-    - configurations: Map[
-    contactEmail | string,
-    phoneNumber | string,
-    mercadoPagoAlias | string,
-    CBU | string
-    ]
+class Sponsor <<sponsors>> {
+  id : uuid
+  name : varchar
+  website_url : varchar
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
 }
 
-
-' cloudfare
-class Image{
-    - key: string
+class FocusArea <<focus_areas>> {
+  id : uuid 
+  position : int
+  name : varchar
+  description : varchar
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
 }
 
-class BannerImage {
-    - image: Image
+class Workshop <<workshops>> {
+  id : uuid 
+  position : int
+  title : varchar
+  description : varchar
+  pdf_key : varchar
+  pdf_name : varchar
+  image_key : varchar
+  focus_area_id : uuid 
+  created_at : timestamp
+  updated_at : timestamp
 }
 
-class Sponsor {
-    - image: Image
+class MissionVision <<mission_vision>> {
+  id : smallint 
+  who_we_are : text
+  mission : text
+  vision : text
+  created_at : timestamptz
+  updated_at : timestamptz
+  updated_by : uuid 
 }
 
+class SiteLogo <<site_logo>> {
+  id : smallint 
+  image_key : varchar
+  created_at : timestamptz
+  updated_at : timestamptz
+  updated_by : uuid 
+}
 
-' Notas
+class SocialLink <<social_links>> {
+  id : uuid 
+  position : int
+  name : varchar
+  url : varchar
+  icon : social_link_icon
+  created_at : timestamp
+  updated_at : timestamp
+}
 
-note right of Publication
-    "image" apunta a una ubicacion 
-    en la base de datos de imagenes(por ahora definimos cloudfare).
-end note
-
-note right of BannerImage
-    El .service de "BannerImage" en vez de comunicarse con el repo de PostrgreSQL
-    con TypeOrm, se comunicara directamente con cloudfare a travez del "id" o "key" de la imagen.
-end note
-
-note left of Workshop
-    Los pdf se guardan de la misma forma que las imagenes,
-    guardamos una "key" o "id" que haga referencia al dato guardado en Cloudinary.
-    El campo pdf podra estar vacio asi que implementar teniendo eso en cuenta.
-    pdfName es el nombre visible del adjunto.
-    El estado activo/inactivo quedo deprecado: la baja es fisica con purge.
-end note
-
-note right of Configuration 
-    Definir que esto solo sera configurable por el administrador.
-    Cuando implementemos mercado pago veremos si hay que guardar el alias o numero de cuenta.
-end note
-
-' Relaciones
+User |o--o{ News : escribe
+User |o--o{ AppSetting : actualiza
+User |o--o| MissionVision : actualiza
+User |o--o| SiteLogo : actualiza
+User ||..o{ AuthSession : abre
+FocusArea ||--o{ Workshop : agrupa
 
 User *-- UserRole
-Publication *-- Category
-BannerImage *-- Image
-Sponsor *-l- Image
-FocusArea *-- Workshop
-Donation *-- Configuration
+SocialLink *-- SocialLinkIcon
+
+note right of AuthSession
+  user_id referencia a users.id a nivel lógico:
+  la tabla no tiene FK física, solo índice.
+end note
+
+note right of News
+  category usa news_category:
+  Actividades Río Luján, Actividades Luchetti,
+  Voluntariado, Gastronomía con Propósito,
+  Eventos, Donaciones y Peluquería Social.
+end note
+
+note right of MissionVision
+  Registro único: CHECK (id = 1).
+end note
+
+note right of SiteLogo
+  Registro único: CHECK (id = 1).
+end note
+
+
+legend bottom
+  | = relación obligatoria · o = relación opcional
+  image_key, pdf_key y site_logo.image_key guardan el public_id de Cloudinary;
+end legend
 
 @enduml

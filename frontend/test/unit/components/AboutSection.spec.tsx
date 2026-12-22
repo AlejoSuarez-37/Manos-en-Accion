@@ -27,7 +27,6 @@ const member = {
   position: 1,
   name: "Ana Pérez",
   role: "Coordinadora",
-  bio: null,
   imageUrl: "/logo.jpg",
 };
 

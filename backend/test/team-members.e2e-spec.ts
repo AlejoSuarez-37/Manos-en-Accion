@@ -75,7 +75,6 @@ describe('Team members (e2e)', () => {
     overrides: {
       name?: string;
       role?: string;
-      bio?: string;
       file?: Buffer;
       filename?: string;
     } = {},
@@ -87,9 +86,6 @@ describe('Team members (e2e)', () => {
     }
     if (overrides.role !== undefined) {
       req = req.field('role', overrides.role);
-    }
-    if (overrides.bio !== undefined) {
-      req = req.field('bio', overrides.bio);
     }
     if (overrides.file !== undefined) {
       req = req.attach('image', overrides.file, overrides.filename ?? 'foto.png');
@@ -105,15 +101,14 @@ describe('Team members (e2e)', () => {
     const response = await createMember(admin, {
       name: ' Ana Pérez ',
       role: 'Coordinadora',
-      bio: 'Biografía',
       file: png(),
     }).expect(201);
 
     expect(response.body).toMatchObject({
       name: 'Ana Pérez',
       role: 'Coordinadora',
-      bio: 'Biografía',
     });
+    expect(response.body).not.toHaveProperty('bio');
     expect(response.body.imageUrl).toContain('team-members/foto-1');
     expect(response.body).not.toHaveProperty('imageKey');
     expect(uploadMock).toHaveBeenCalledTimes(1);

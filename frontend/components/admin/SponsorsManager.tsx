@@ -400,7 +400,7 @@ export default function SponsorsManager() {
               <div
                 role="img"
                 aria-label="Vista previa del logo"
-                className="h-20 w-32 shrink-0 rounded-xl border border-line bg-white bg-contain bg-center bg-no-repeat"
+                className="h-28 w-44 shrink-0 rounded-xl border border-line bg-white bg-cover bg-center bg-no-repeat"
                 style={{ backgroundImage: `url(${imagePreview})` }}
               />
               <div className="flex flex-col gap-2">
@@ -521,7 +521,7 @@ export default function SponsorsManager() {
             {[0, 1, 2].map((item) => (
               <div
                 key={item}
-                className="h-24 w-56 shrink-0 animate-pulse rounded-xl bg-tint"
+                className="aspect-[2/1] w-64 shrink-0 animate-pulse rounded-xl bg-tint"
               />
             ))}
           </div>
@@ -573,15 +573,15 @@ export default function SponsorsManager() {
                     }}
                     aria-pressed={selected}
                     aria-label={`Seleccionar marca ${sponsor.name}`}
-                    className="block w-56 cursor-pointer text-left"
+                    className="block w-64 cursor-pointer text-left"
                   >
-                    <span className="relative block h-24 w-full overflow-hidden rounded-lg border border-line bg-white">
+                    <span className="relative block aspect-[2/1] w-full overflow-hidden rounded-lg border border-line bg-white">
                       <Image
                         src={sponsor.imageUrl}
                         alt={sponsor.name}
                         fill
-                        sizes="224px"
-                        className="object-contain p-3"
+                        sizes="256px"
+                        className="object-cover"
                       />
                     </span>
                     <span className="mt-2 block truncate text-sm font-semibold text-foreground">

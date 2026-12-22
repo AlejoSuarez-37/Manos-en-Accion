@@ -5,7 +5,6 @@ export interface PublicTeamMember {
   position: number;
   name: string;
   role: string;
-  bio: string | null;
   imageUrl: string;
 }
 

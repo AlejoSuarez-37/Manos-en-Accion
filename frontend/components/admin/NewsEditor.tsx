@@ -421,6 +421,7 @@ export default function NewsEditor({
                 index={0}
                 compact
                 unoptimized={Boolean(previewUrl)}
+                preview
               />
             </div>
           </div>

@@ -45,7 +45,6 @@ export class TeamMembersService {
       position,
       name: input.name,
       role: input.role,
-      bio: input.bio ?? null,
       imageKey: image.key,
     });
 
@@ -78,9 +77,6 @@ export class TeamMembersService {
       }
       if (input.role !== undefined) {
         member.role = input.role;
-      }
-      if (input.bio !== undefined) {
-        member.bio = input.bio || null;
       }
       if (input.position !== undefined) {
         member.position = input.position;
@@ -134,7 +130,6 @@ export class TeamMembersService {
       position: member.position,
       name: member.name,
       role: member.role,
-      bio: member.bio ?? null,
       imageUrl: this.storage.getUrl(member.imageKey, TEAM_IMAGE_RULE),
     };
   }

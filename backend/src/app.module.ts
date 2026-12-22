@@ -38,6 +38,7 @@ import { CreateSiteLogoTable1797552000000 } from './migrations/1797552000000-Cre
 import { CreateSocialLinksTable1797640000000 } from './migrations/1797640000000-CreateSocialLinksTable.js';
 import { AddUniqueSocialLinkIcon1797720000000 } from './migrations/1797720000000-AddUniqueSocialLinkIcon.js';
 import { DropSponsorCategory1797800000000 } from './migrations/1797800000000-DropSponsorCategory.js';
+import { DropTeamMemberBioColumn1797900000000 } from './migrations/1797900000000-DropTeamMemberBioColumn.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { MissionVisionModule } from './mission-vision/mission-vision.module.js';
 import { SiteLogoModule } from './site-logo/site-logo.module.js';
@@ -84,6 +85,7 @@ import { DonationsModule } from './donations/donations.module.js';
             CreateSocialLinksTable1797640000000,
             AddUniqueSocialLinkIcon1797720000000,
             DropSponsorCategory1797800000000,
+            DropTeamMemberBioColumn1797900000000,
           ],
           migrationsRun: true,
           dropSchema: isTest,

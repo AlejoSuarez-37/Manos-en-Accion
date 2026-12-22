@@ -11,7 +11,6 @@ const member = {
   position: 1,
   name: "Ana Pérez",
   role: "Coordinadora",
-  bio: null,
   imageUrl: "/logo.jpg",
 };
 
@@ -53,7 +52,6 @@ describe("team", () => {
     expect((init.body as FormData).get("name")).toBe("Ana Pérez");
     expect((init.body as FormData).get("role")).toBe("Coordinadora");
     expect((init.body as FormData).get("image")).toBe(file);
-    expect((init.body as FormData).get("bio")).toBeNull();
   });
 
   it("actualiza nombre y rol sin imagen", async () => {

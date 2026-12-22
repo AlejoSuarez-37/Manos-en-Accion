@@ -1,0 +1,289 @@
+@startuml diagrama_de_clases
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+hide empty members
+
+title Diagrama de clases — Manos en Acción
+
+enum UserRole {
+  admin
+  editor
+}
+
+enum SocialLinkIcon {
+  youtube
+  instagram
+  facebook
+  x
+  linkedin
+  tiktok
+  whatsapp
+  web
+  other
+}
+
+class User <<users>> {
+  id : uuid
+  email : varchar
+  name : varchar
+  password_hash : varchar
+  role : user_role
+}
+
+class AuthSession <<auth_sessions>> {
+  id : varchar
+  user_id : varchar
+  created_at : timestamptz
+  expires_at : timestamptz
+  last_active_at : timestamptz
+  mfa : jsonb
+  metadata : jsonb
+}
+
+class AppSetting <<app_settings>> {
+  key : varchar
+  value : text
+  is_secret : boolean
+  updated_at : timestamptz
+  updated_by : uuid
+}
+
+class News <<news>> {
+  id : uuid
+  title : varchar
+  subtitle : varchar
+  body_html : text
+  published_at : timestamp
+  category : news_category
+  image_key : varchar
+  author_id : uuid
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+class TeamMember <<team_members>> {
+  id : uuid
+  position : int
+  name : varchar
+  role : varchar
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+class Banner <<banners>> {
+  id : uuid
+  position : int
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+class Sponsor <<sponsors>> {
+  id : uuid
+  name : varchar
+  website_url : varchar
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+class FocusArea <<focus_areas>> {
+  id : uuid
+  position : int
+  name : varchar
+  description : varchar
+  image_key : varchar
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+class Workshop <<workshops>> {
+  id : uuid
+  position : int
+  title : varchar
+  description : varchar
+  pdf_key : varchar
+  pdf_name : varchar
+  image_key : varchar
+  focus_area_id : uuid
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+class MissionVision <<mission_vision>> {
+  id : smallint
+  who_we_are : text
+  mission : text
+  vision : text
+  created_at : timestamptz
+  updated_at : timestamptz
+  updated_by : uuid
+}
+
+class SiteLogo <<site_logo>> {
+  id : smallint
+  image_key : varchar
+  created_at : timestamptz
+  updated_at : timestamptz
+  updated_by : uuid
+}
+
+class SocialLink <<social_links>> {
+  id : uuid
+  position : int
+  name : varchar
+  url : varchar
+  icon : social_link_icon
+  created_at : timestamp
+  updated_at : timestamp
+}
+
+User |o--o{ News : escribe
+User }o..o{ News : actualiza
+User }o..o{ TeamMember : actualiza
+User }o..o{ Banner : actualiza
+User }o..o{ Sponsor : actualiza
+User }o..o{ FocusArea : actualiza
+User }o..o{ Workshop : actualiza
+User }o..o{ SocialLink : actualiza
+User |o--o{ AppSetting : actualiza
+User |o--o| MissionVision : actualiza
+User |o--o| SiteLogo : actualiza
+User ||..o{ AuthSession : abre
+FocusArea ||--o{ Workshop : agrupa
+
+User *-- UserRole
+SocialLink *-- SocialLinkIcon
+
+note bottom of User
+  Las relaciones punteadas «actualiza» representan la gestión
+  de contenido por parte de un admin o editor; no son FK físicas.
+end note
+
+note right of News
+  category usa news_category:
+  Actividades Río Luján, Actividades Luchetti,
+  Voluntariado, Gastronomía con Propósito,
+  Eventos, Donaciones y Peluquería Social.
+end note
+
+' Capa de Servicios (Representación de la lógica)
+
+
+class AuthService <<service>> {
+  + login(email, password)
+  + changePassword(userId, currentPassword, newPassword)
+}
+
+class UsersService <<service>> {
+  + findAll()
+  + findOne(id)
+  + create(input)
+  + update(currentUser, id, input)
+  + remove(currentUser, id)
+  + resetPassword(currentUser, id)
+}
+
+class TeamMembersService <<service>> {
+  + findAll()
+  + findOne(id)
+  + create(input, file?)
+  + update(id, input, file?)
+  + remove(id)
+}
+
+class BannersService <<service>> {
+  + findAll()
+  + findOne(id)
+  + create(file?)
+  + update(id, input, file?)
+  + remove(id)
+}
+
+class NewsService <<service>> {
+  + preview(input)
+  + findAll(query?)
+  + findOne(id)
+  + create(input, imageFile?, authorId?)
+  + update(id, input, imageFile?)
+  + remove(id)
+  + purgeExpired(now?)
+}
+
+class FocusAreasService <<service>> {
+  + findAll()
+  + findOne(id)
+  + create(input, file?)
+  + update(id, input, file?)
+  + remove(id)
+}
+
+class WorkshopsService <<service>> {
+  + findAll(focusAreaId?)
+  + findOne(id)
+  + create(input, imageFile?, pdfFile?)
+  + update(id, input, imageFile?, pdfFile?)
+  + remove(id)
+  + removePdf(id)
+}
+
+class SponsorsService <<service>> {
+  + findAll()
+  + findOne(id)
+  + create(input, file?)
+  + update(id, input, file?)
+  + remove(id)
+}
+
+class MissionVisionService <<service>> {
+  + get()
+  + create(input, updatedBy)
+  + update(input, updatedBy)
+  + remove()
+}
+
+class SiteLogoService <<service>> {
+  + get()
+  + create(file?, updatedBy?)
+  + update(file?, updatedBy?)
+  + remove()
+}
+
+class SocialLinksService <<service>> {
+  + findAll()
+  + findOne(id)
+  + create(input)
+  + update(id, input)
+  + remove(id)
+}
+
+class SettingsService <<service>> {
+  + get(key)
+  + set(key, value, options?)
+  + getMany(keys)
+  + setMany(entries, options?)
+  + getStatus(key)
+}
+
+class ContactService <<service>> {
+  + sendCorporate(input)
+  + sendVolunteer(input)
+  + sendDonation(input)
+}
+
+class DonationsService <<service>> {
+  + createMercadoPagoPreference(input)
+}
+
+class StorageService <<service>> {
+  + uploadImage(file, rule)
+  + uploadPdf(file, rule)
+  + delete(key, resourceType?)
+  + deleteRequired(key, resourceType?)
+  + getUrl(key, rule)
+  + getPdfUrl(key, rule, name?)
+}
+
+@enduml
