@@ -63,6 +63,8 @@ type MockNews = {
   category: string;
   authorId: string | null;
   imageUrl: string;
+  ttl: string;
+  expiresAt: string | null;
 };
 
 const newsSeed: MockNews = {
@@ -75,6 +77,8 @@ const newsSeed: MockNews = {
   category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
+  ttl: "6_months",
+  expiresAt: "2026-07-15T12:00:00.000Z",
 };
 
 const relatedNewsSeeds: MockNews[] = [
@@ -87,6 +91,8 @@ const relatedNewsSeeds: MockNews[] = [
     category: "Eventos",
     authorId: null,
     imageUrl: "/logo.jpg",
+    ttl: "6_months",
+    expiresAt: "2026-07-10T12:00:00.000Z",
   },
   {
     id: "news-3",
@@ -97,6 +103,8 @@ const relatedNewsSeeds: MockNews[] = [
     category: "Gastronomía con Propósito",
     authorId: null,
     imageUrl: "/logo.jpg",
+    ttl: "12_months",
+    expiresAt: "2027-01-05T12:00:00.000Z",
   },
 ];
 
@@ -337,6 +345,14 @@ function newsExcerpt(html: string, max = 200): string {
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }
 
+function mockExpiresAt(ttl: string, from = new Date()): string | null {
+  if (ttl === "indefinite") return null;
+  const months = ttl === "12_months" ? 12 : 6;
+  const date = new Date(from);
+  date.setMonth(date.getMonth() + months);
+  return date.toISOString();
+}
+
 function toNewsListItem(item: MockNews) {
   return {
     id: item.id,
@@ -347,6 +363,7 @@ function toNewsListItem(item: MockNews) {
     category: item.category,
     authorId: item.authorId,
     imageUrl: item.imageUrl,
+    expiresAt: item.expiresAt,
   };
 }
 
@@ -378,6 +395,7 @@ async function mockNewsApi(
 
       if (method === "POST") {
         sequence += 1;
+        const ttl = readFormValue(route, "ttl") ?? "6_months";
         const created: MockNews = {
           id: `news-${sequence}`,
           title: readFormValue(route, "title") ?? "Noticia sin título",
@@ -387,6 +405,8 @@ async function mockNewsApi(
           category: readFormValue(route, "category") ?? "Eventos",
           authorId: null,
           imageUrl: "/logo.jpg",
+          ttl,
+          expiresAt: mockExpiresAt(ttl),
         };
         news.push(created);
         await fulfillJson(route, created, 201);
@@ -444,11 +464,16 @@ async function mockNewsApi(
         const subtitle = readFormValue(route, "subtitle");
         const bodyHtml = readFormValue(route, "bodyHtml");
         const category = readFormValue(route, "category");
+        const ttl = readFormValue(route, "ttl");
 
         if (title !== null) current.title = title;
         if (subtitle !== null) current.subtitle = subtitle.trim() || null;
         if (bodyHtml !== null) current.bodyHtml = bodyHtml;
         if (category !== null) current.category = category;
+        if (ttl !== null && ttl !== current.ttl) {
+          current.ttl = ttl;
+          current.expiresAt = mockExpiresAt(ttl);
+        }
 
         await fulfillJson(route, current);
         return;

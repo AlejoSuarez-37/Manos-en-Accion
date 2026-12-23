@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { newsCategories } from '../entities/news.entity.js';
+import { newsCategories, newsTtls } from '../entities/news.entity.js';
 
 const newsFields = {
   title: { type: 'string', example: 'Nueva noticia institucional' },
@@ -14,6 +14,13 @@ const newsFields = {
     type: 'string',
     enum: [...newsCategories],
     example: 'Eventos',
+  },
+  ttl: {
+    type: 'string',
+    enum: [...newsTtls],
+    example: '6_months',
+    description:
+      'Tiempo de caducidad: 6_months, 12_months o indefinite (sin borrado automático). Por defecto 6_months.',
   },
 };
 
@@ -108,7 +115,7 @@ export function ApiCreateNews() {
     ApiOperation({
       summary: 'Crear noticia',
       description:
-        'Crea una novedad con título, cuerpo enriquecido, categoría, imagen y autor de la sesión. La fecha de publicación se genera automáticamente al crear. El HTML se sanitiza antes de guardarse.',
+        'Crea una novedad con título, cuerpo enriquecido, categoría, imagen, autor de la sesión y tiempo de caducidad (ttl). La fecha de publicación se genera automáticamente al crear. El HTML se sanitiza antes de guardarse. El ttl puede ser 6_months (por defecto), 12_months o indefinite; según el valor se calcula expiresAt o se deja null (indefinido).',
     }),
     ApiBody({
       description: 'Datos de la noticia y archivo de imagen',
@@ -138,7 +145,7 @@ export function ApiUpdateNews(method: 'PUT' | 'PATCH') {
     ApiOperation({
       summary: `${method === 'PUT' ? 'Actualizar' : 'Actualizar parcialmente'} noticia`,
       description:
-        'Actualiza los campos enviados. Si se adjunta una nueva imagen, reemplaza a la anterior. El cuerpo se sanitiza antes de guardarse. La fecha de publicación no se modifica.',
+        'Actualiza los campos enviados. Si se adjunta una nueva imagen, reemplaza a la anterior. El cuerpo se sanitiza antes de guardarse. La fecha de publicación no se modifica. Si se envía un ttl distinto al actual, el timer de caducidad se reinicia desde cero.',
     }),
     ApiBody({
       description: 'Campos a actualizar y, opcionalmente, una nueva imagen',

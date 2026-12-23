@@ -19,6 +19,31 @@ export const NEWS_CATEGORIES: NewsCategory[] = [
   "Peluquería Social",
 ];
 
+export type NewsTtl = "6_months" | "12_months" | "indefinite";
+
+export const NEWS_TTLS: NewsTtl[] = ["6_months", "12_months", "indefinite"];
+
+export const NEWS_TTL_LABELS: Record<NewsTtl, string> = {
+  "6_months": "6 meses",
+  "12_months": "12 meses",
+  indefinite: "Tiempo indefinido",
+};
+
+const TTL_MONTHS: Record<Exclude<NewsTtl, "indefinite">, number> = {
+  "6_months": 6,
+  "12_months": 12,
+};
+
+export function computeNewsExpiresAt(
+  ttl: NewsTtl,
+  from: Date = new Date(),
+): Date | null {
+  if (ttl === "indefinite") return null;
+  const date = new Date(from);
+  date.setMonth(date.getMonth() + TTL_MONTHS[ttl]);
+  return date;
+}
+
 export interface PublicNews {
   id: string;
   title: string;
@@ -28,6 +53,8 @@ export interface PublicNews {
   category: NewsCategory;
   authorId: string | null;
   imageUrl: string;
+  ttl: NewsTtl;
+  expiresAt: string | null;
 }
 
 export interface PublicNewsListItem {
@@ -39,6 +66,7 @@ export interface PublicNewsListItem {
   category: NewsCategory;
   authorId: string | null;
   imageUrl: string;
+  expiresAt: string | null;
 }
 
 export interface PaginatedNews {
@@ -67,6 +95,7 @@ export interface NewsInput {
   subtitle: string | null;
   bodyHtml: string;
   category: NewsCategory;
+  ttl: NewsTtl;
 }
 
 export type UpdateNewsInput = Partial<NewsInput>;
@@ -142,6 +171,7 @@ export function createNews(input: NewsInput, image: File): Promise<PublicNews> {
   if (input.subtitle) body.append("subtitle", input.subtitle);
   body.append("bodyHtml", input.bodyHtml);
   body.append("category", input.category);
+  body.append("ttl", input.ttl);
   body.append("image", image);
 
   return api<PublicNews>("/news", { method: "POST", body });
@@ -159,6 +189,7 @@ export function updateNews(
   }
   if (input.bodyHtml !== undefined) body.append("bodyHtml", input.bodyHtml);
   if (input.category !== undefined) body.append("category", input.category);
+  if (input.ttl !== undefined) body.append("ttl", input.ttl);
   if (image) body.append("image", image);
 
   return api<PublicNews>(`/news/${id}`, { method: "PATCH", body });
