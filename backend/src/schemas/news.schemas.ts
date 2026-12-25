@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { newsCategories } from '../news/entities/news.entity.js';
+import { newsCategories, newsTtls } from '../news/entities/news.entity.js';
 
 const titleSchema = z.string().trim().min(1).max(200);
+const ttlSchema = z.enum(newsTtls);
 const subtitleSchema = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
   z.string().trim().min(1).max(300).nullable().optional(),
@@ -19,6 +20,7 @@ export const createNewsSchema = z.object({
   subtitle: subtitleSchema,
   bodyHtml: bodyHtmlSchema,
   category: categorySchema,
+  ttl: ttlSchema.optional(),
 });
 
 export const updateNewsSchema = z
@@ -27,6 +29,7 @@ export const updateNewsSchema = z
     subtitle: subtitleSchema,
     bodyHtml: bodyHtmlSchema.optional(),
     category: categorySchema.optional(),
+    ttl: ttlSchema.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'Debe enviar al menos un campo',

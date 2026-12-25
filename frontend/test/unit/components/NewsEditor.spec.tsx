@@ -35,6 +35,8 @@ const existingNews: PublicNews = {
   category: "Actividades Luchetti",
   authorId: null,
   imageUrl: "/logo.jpg",
+  ttl: "6_months",
+  expiresAt: "2026-07-15T12:00:00.000Z",
 };
 
 function imageFile(name = "noticia.png", type = "image/png"): File {
@@ -177,6 +179,7 @@ describe("NewsEditor", () => {
         subtitle: "Un subtítulo",
         bodyHtml: "<p>Cuerpo de la noticia</p>",
         category: "Eventos",
+        ttl: "6_months",
       },
       file,
     );
@@ -216,6 +219,7 @@ describe("NewsEditor", () => {
         subtitle: "Subtítulo existente",
         bodyHtml: "<p>Contenido existente</p>",
         category: "Actividades Luchetti",
+        ttl: "6_months",
       },
       null,
     );

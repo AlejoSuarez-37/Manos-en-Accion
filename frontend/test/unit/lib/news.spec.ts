@@ -20,6 +20,8 @@ const news: PublicNews = {
   category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
+  ttl: "6_months",
+  expiresAt: "2026-07-15T12:00:00.000Z",
 };
 
 const relatedNews = [
@@ -190,6 +192,7 @@ describe("news", () => {
       subtitle: "Un subtítulo",
       bodyHtml: "<p>Cuerpo de la noticia</p>",
       category: "Eventos",
+      ttl: "6_months",
     };
 
     await expect(createNews(input, file)).resolves.toEqual(news);
@@ -205,6 +208,7 @@ describe("news", () => {
       "<p>Cuerpo de la noticia</p>",
     );
     expect((init.body as FormData).get("category")).toBe("Eventos");
+    expect((init.body as FormData).get("ttl")).toBe("6_months");
     expect((init.body as FormData).get("image")).toBe(file);
   });
 
@@ -219,6 +223,7 @@ describe("news", () => {
         subtitle: null,
         bodyHtml: "<p>Cuerpo</p>",
         category: "Eventos",
+        ttl: "indefinite",
       },
       file,
     );
@@ -226,6 +231,7 @@ describe("news", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
 
     expect((init.body as FormData).get("subtitle")).toBeNull();
+    expect((init.body as FormData).get("ttl")).toBe("indefinite");
   });
 
   it("actualiza una noticia con los campos provistos y la imagen opcional", async () => {
@@ -257,6 +263,17 @@ describe("news", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
 
     expect((init.body as FormData).get("subtitle")).toBe("");
+  });
+
+  it("envía el ttl al actualizar", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(news));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await updateNews("news-1", { ttl: "12_months" });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect((init.body as FormData).get("ttl")).toBe("12_months");
   });
 
   it("elimina una noticia por id", async () => {
