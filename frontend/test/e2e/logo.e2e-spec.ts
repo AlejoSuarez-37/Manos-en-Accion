@@ -135,7 +135,9 @@ test("crea, reemplaza y elimina el logo y se refleja en el sitio", async ({
     page.getByText("Dimensiones recomendadas: 1000×1000 px"),
   ).toBeVisible();
   await expect(
-    page.getByText("se normaliza automáticamente a 1000×1000 px"),
+    page.getByText(
+      "Se recomienda PNG o WebP con fondo transparente: se muestra sobre fondo blanco",
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Eliminar logo" }),
