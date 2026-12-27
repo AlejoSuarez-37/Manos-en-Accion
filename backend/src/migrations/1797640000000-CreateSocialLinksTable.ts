@@ -4,25 +4,21 @@ export class CreateSocialLinksTable1797640000000 implements MigrationInterface {
   name = 'CreateSocialLinksTable1797640000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `CREATE TYPE "social_link_icon" AS ENUM ('youtube', 'instagram', 'facebook', 'x', 'linkedin', 'tiktok', 'whatsapp', 'web', 'other')`,
-    );
     await queryRunner.query(`
-    CREATE TABLE "social_links" (
-        "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
-        "position" integer NOT NULL,
-        "name" character varying(120) NOT NULL,
-        "url" character varying(2048) NOT NULL,
-        "icon" "social_link_icon" NOT NULL DEFAULT 'other',
-        "created_at" TIMESTAMP NOT NULL DEFAULT now(),
-        "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
-        CONSTRAINT "PK_social_links" PRIMARY KEY ("id")
-    )
+    CREATE TABLE social_links (
+        id CHAR(36) NOT NULL,
+        position INT NOT NULL,
+        name VARCHAR(120) NOT NULL,
+        url VARCHAR(2048) NOT NULL,
+        icon ENUM('youtube', 'instagram', 'facebook', 'x', 'linkedin', 'tiktok', 'whatsapp', 'web', 'other') NOT NULL DEFAULT 'other',
+        created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id)
+    ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP TABLE "social_links"`);
-    await queryRunner.query(`DROP TYPE "social_link_icon"`);
+    await queryRunner.query(`DROP TABLE social_links`);
   }
 }

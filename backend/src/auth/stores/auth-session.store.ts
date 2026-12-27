@@ -5,7 +5,12 @@ import {
     type SessionStore,
 } from '@nestjs/authentication';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThan, Repository, type QueryDeepPartialEntity } from 'typeorm';
+import {
+    LessThan,
+    QueryFailedError,
+    Repository,
+    type QueryDeepPartialEntity,
+} from 'typeorm';
 import { AuthSession } from '../entities/auth-session.entity.js';
 
 @Injectable()
@@ -25,8 +30,23 @@ export class AuthSessionStore implements SessionStore {
 
 
     async createSession(record: SessionRecord): Promise<void> {
-        await this.repo.delete({ expiresAt: LessThan(record.createdAt) });
+        await this.deleteExpiredBefore(record.createdAt);
         await this.repo.insert(toRow(record) as QueryDeepPartialEntity<AuthSession>);
+    }
+
+    private async deleteExpiredBefore(date: Date): Promise<void> {
+        const maxAttempts = 3;
+        for (let attempt = 1; ; attempt++) {
+            try {
+                await this.repo.delete({ expiresAt: LessThan(date) });
+                return;
+            } catch (error) {
+                if (!isDeadlock(error) || attempt >= maxAttempts) {
+                    throw error;
+                }
+                await new Promise((resolve) => setTimeout(resolve, attempt * 25));
+            }
+        }
     }
 
     async touchSession(id: string, lastActiveAt: Date): Promise<void> {
@@ -50,6 +70,20 @@ export class AuthSessionStore implements SessionStore {
         await this.repo.delete({ userId });
     }
 }
+
+const isDeadlock = (error: unknown): boolean => {
+    if (!(error instanceof QueryFailedError)) {
+        return false;
+    }
+    const driverError = error.driverError as
+        | { code?: string; errno?: number; sqlState?: string }
+        | undefined;
+    return (
+        driverError?.errno === 1213 ||
+        driverError?.code === 'ER_LOCK_DEADLOCK' ||
+        driverError?.sqlState === '40001'
+    );
+};
 
 const toRecord = (row: AuthSession): SessionRecord => ({
     id: row.id,

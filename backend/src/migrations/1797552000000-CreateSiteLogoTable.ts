@@ -5,21 +5,21 @@ export class CreateSiteLogoTable1797552000000 implements MigrationInterface {
 
     async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
-    CREATE TABLE "site_logo" (
-        "id" smallint NOT NULL,
-        "image_key" character varying NOT NULL,
-        "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        "updated_by" uuid,
-        CONSTRAINT "PK_site_logo" PRIMARY KEY ("id"),
-        CONSTRAINT "CHK_site_logo_singleton" CHECK ("id" = 1),
-        CONSTRAINT "FK_site_logo_updated_by" FOREIGN KEY ("updated_by")
-            REFERENCES "users"("id") ON DELETE SET NULL
-    )
+    CREATE TABLE site_logo (
+        id SMALLINT NOT NULL,
+        image_key VARCHAR(255) NOT NULL,
+        created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_by CHAR(36) NULL,
+        PRIMARY KEY (id),
+        CONSTRAINT CHK_site_logo_singleton CHECK (id = 1),
+        CONSTRAINT FK_site_logo_updated_by FOREIGN KEY (updated_by)
+            REFERENCES users (id) ON DELETE SET NULL
+    ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
     }
 
     async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`DROP TABLE "site_logo"`);
+        await queryRunner.query(`DROP TABLE site_logo`);
     }
 }

@@ -125,7 +125,7 @@ describe('UsersService', () => {
       new QueryFailedError(
         'INSERT',
         [],
-        Object.assign(new Error('unique violation'), { code: '23505' }),
+        Object.assign(new Error('unique violation'), { code: 'ER_DUP_ENTRY' }),
       ),
     );
 

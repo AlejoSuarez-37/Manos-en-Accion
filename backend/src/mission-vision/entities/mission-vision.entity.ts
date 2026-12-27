@@ -22,10 +22,10 @@ export class MissionVision {
     @Column({ type: 'text' })
     vision: string;
 
-    @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+    @CreateDateColumn({ name: 'created_at', type: 'datetime' })
     createdAt: Date;
 
-    @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+    @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
     updatedAt: Date;
 
     @Column({ name: 'updated_by', type: 'uuid', nullable: true })

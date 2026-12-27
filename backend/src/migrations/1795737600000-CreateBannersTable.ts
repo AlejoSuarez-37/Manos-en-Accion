@@ -5,18 +5,18 @@ export class CreateBannersTable1795737600000 implements MigrationInterface {
 
     async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
-    CREATE TABLE "banners" (
-        "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
-        "position" integer NOT NULL,
-        "image_key" character varying NOT NULL,
-        "created_at" TIMESTAMP NOT NULL DEFAULT now(),
-        "updated_at" TIMESTAMP NOT NULL DEFAULT now(),
-        CONSTRAINT "PK_banners" PRIMARY KEY ("id")
-    )
+    CREATE TABLE banners (
+        id CHAR(36) NOT NULL,
+        position INT NOT NULL,
+        image_key VARCHAR(255) NOT NULL,
+        created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id)
+    ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
     }
 
     async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`DROP TABLE "banners"`);
+        await queryRunner.query(`DROP TABLE banners`);
     }
 }
