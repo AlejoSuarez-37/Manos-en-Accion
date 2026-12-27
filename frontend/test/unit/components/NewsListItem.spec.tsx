@@ -12,6 +12,7 @@ const news: PublicNewsListItem = {
   category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
+  expiresAt: "2026-07-15T12:00:00.000Z",
 };
 
 describe("NewsListItem", () => {

@@ -27,6 +27,8 @@ const news = {
   category: "Eventos" as const,
   authorId: null,
   imageUrl: "/logo.jpg",
+  ttl: "6_months" as const,
+  expiresAt: "2026-07-15T12:00:00.000Z",
 };
 
 const related = [
@@ -39,6 +41,7 @@ const related = [
     category: "Eventos" as const,
     authorId: null,
     imageUrl: "/logo.jpg",
+    expiresAt: "2026-07-10T12:00:00.000Z",
   },
   {
     id: "news-3",
@@ -49,6 +52,7 @@ const related = [
     category: "Donaciones" as const,
     authorId: null,
     imageUrl: "/logo.jpg",
+    expiresAt: "2026-07-05T12:00:00.000Z",
   },
 ];
 

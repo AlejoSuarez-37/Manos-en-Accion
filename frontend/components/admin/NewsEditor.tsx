@@ -11,11 +11,16 @@ import {
 import { ApiError } from "@/lib/api";
 import {
   NEWS_CATEGORIES,
+  NEWS_TTLS,
+  NEWS_TTL_LABELS,
+  computeNewsExpiresAt,
   createNews,
+  formatNewsDate,
   newsExcerpt,
   updateNews,
   type NewsCategory,
   type NewsInput,
+  type NewsTtl,
   type PublicNews,
   type PublicNewsListItem,
 } from "@/lib/news";
@@ -48,6 +53,7 @@ export default function NewsEditor({
   const [category, setCategory] = useState<NewsCategory>(
     news?.category ?? "Eventos",
   );
+  const [ttl, setTtl] = useState<NewsTtl>(news?.ttl ?? "6_months");
   const [bodyHtml, setBodyHtml] = useState(news?.bodyHtml ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
@@ -155,6 +161,7 @@ export default function NewsEditor({
     setTitle("");
     setSubtitle("");
     setCategory("Eventos");
+    setTtl("6_months");
     setBodyHtml("");
     clearFile();
   }
@@ -176,6 +183,7 @@ export default function NewsEditor({
       subtitle: subtitle.trim() || null,
       bodyHtml,
       category,
+      ttl,
     };
 
     setSaving(true);
@@ -215,6 +223,19 @@ export default function NewsEditor({
   }
 
   const imageUrl = previewUrl || news?.imageUrl || "";
+  const ttlChanged = Boolean(news) && news!.ttl !== ttl;
+  const expiryDate =
+    ttl === "indefinite"
+      ? null
+      : ttlChanged || !news
+        ? computeNewsExpiresAt(ttl)
+        : news?.expiresAt
+          ? new Date(news.expiresAt)
+          : null;
+  const expiryLabel =
+    expiryDate === null
+      ? "No caduca automáticamente"
+      : `Caduca el ${formatNewsDate(expiryDate.toISOString())}`;
   const previewItem: PublicNewsListItem = {
     id: news?.id ?? "preview",
     title: title.trim() || "Título de la noticia",
@@ -224,6 +245,7 @@ export default function NewsEditor({
     category,
     authorId: news?.authorId ?? null,
     imageUrl,
+    expiresAt: expiryDate ? expiryDate.toISOString() : null,
   };
 
   return (
@@ -371,6 +393,41 @@ export default function NewsEditor({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="mt-4">
+              <span className="text-sm font-medium text-foreground">
+                Caducidad
+              </span>
+              <div
+                role="radiogroup"
+                aria-label="Tiempo de caducidad de la noticia"
+                className="mt-2 flex flex-col gap-2"
+              >
+                {NEWS_TTLS.map((option) => (
+                  <label
+                    key={option}
+                    className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-4 py-2.5 text-sm text-foreground has-[:checked]:border-brand-blue has-[:checked]:bg-tint"
+                  >
+                    <input
+                      type="radio"
+                      name="news-ttl"
+                      value={option}
+                      checked={ttl === option}
+                      onChange={() => setTtl(option)}
+                      disabled={saving}
+                      className="accent-brand-blue disabled:cursor-not-allowed"
+                    />
+                    {NEWS_TTL_LABELS[option]}
+                  </label>
+                ))}
+              </div>
+              <p
+                aria-live="polite"
+                className="mt-2 text-xs font-medium text-muted"
+              >
+                {expiryLabel}
+              </p>
             </div>
 
             <div className="mt-4">

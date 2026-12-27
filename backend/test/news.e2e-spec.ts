@@ -96,6 +96,7 @@ describe('News (e2e)', () => {
       subtitle?: string;
       bodyHtml?: string;
       category?: NewsCategory;
+      ttl?: string;
       file?: Buffer;
       filename?: string;
     } = {},
@@ -113,6 +114,9 @@ describe('News (e2e)', () => {
     }
     if (overrides.category !== undefined) {
       req = req.field('category', overrides.category);
+    }
+    if (overrides.ttl !== undefined) {
+      req = req.field('ttl', overrides.ttl);
     }
     if (overrides.file !== undefined) {
       req = req.attach(
@@ -342,6 +346,49 @@ describe('News (e2e)', () => {
       .get(`/news/${creada.body.id}`)
       .expect(200);
     expect(detalle.body.authorId).toBe(yo.body.id);
+  });
+
+  it('asigna ttl por defecto, calcula la caducidad y reinicia el timer al cambiarlo', async () => {
+    const admin = await signIn(adminEmail, adminPassword);
+
+    const creada = await createNews(admin, {
+      ...datos,
+      file: png(),
+    }).expect(201);
+    expect(creada.body.ttl).toBe('6_months');
+    expect(creada.body.expiresAt).toBeTruthy();
+    const primeraCaducidad = creada.body.expiresAt as string;
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const conDoce = await createNews(admin, {
+      ...datos,
+      title: 'Con doce meses',
+      ttl: '12_months',
+      file: png(),
+    }).expect(201);
+    expect(conDoce.body.ttl).toBe('12_months');
+    expect(conDoce.body.expiresAt).toBeTruthy();
+
+    const sinCaducidad = await createNews(admin, {
+      ...datos,
+      title: 'Indefinida',
+      ttl: 'indefinite',
+      file: png(),
+    }).expect(201);
+    expect(sinCaducidad.body.ttl).toBe('indefinite');
+    expect(sinCaducidad.body.expiresAt).toBeNull();
+
+    const id = creada.body.id as string;
+    const actualizada = await admin
+      .patch(`/news/${id}`)
+      .field('ttl', '12_months')
+      .expect(200);
+    expect(actualizada.body.ttl).toBe('12_months');
+    expect(actualizada.body.expiresAt).toBeTruthy();
+    expect(actualizada.body.expiresAt).not.toBe(primeraCaducidad);
+
+    await admin.patch(`/news/${id}`).field('ttl', '5_years').expect(400);
   });
 
   it('permite editar a editores con PUT y PATCH, reemplaza la imagen y rechaza un PATCH vacío', async () => {

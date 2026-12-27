@@ -17,6 +17,7 @@ import type { User } from '../users/entities/user.entity.js';
 import {
   News,
   type NewsCategory,
+  type NewsTtl,
   type PaginatedNews,
   type PublicNews,
 } from './entities/news.entity.js';
@@ -24,7 +25,10 @@ import {
   hasNewsBodyContent,
   sanitizeNewsBody
 } from './news-body.js';
-import { getNewsExpirationCutoff } from './news-expiration.js';
+import {
+  computeNewsExpiration,
+  DEFAULT_NEWS_TTL,
+} from './news-expiration.js';
 import {
   toPublicNews,
   toPublicNewsListItem
@@ -36,6 +40,8 @@ export interface NewsPreview {
   bodyHtml: string;
   publishedAt: string;
   category: NewsCategory;
+  ttl: NewsTtl;
+  expiresAt: string | null;
 }
 
 @Injectable()
@@ -49,12 +55,15 @@ export class NewsService {
   ) { }
 
   preview(input: CreateNewsDto): NewsPreview {
+    const ttl = input.ttl ?? DEFAULT_NEWS_TTL;
     return {
       title: input.title,
       subtitle: this.normalizeSubtitle(input.subtitle),
       bodyHtml: this.cleanBody(input.bodyHtml),
       publishedAt: new Date().toISOString(),
       category: input.category,
+      ttl,
+      expiresAt: toIsoOrNull(computeNewsExpiration(ttl)),
     };
   }
 
@@ -101,6 +110,7 @@ export class NewsService {
   ): Promise<PublicNews> {
     const bodyHtml = this.cleanBody(input.bodyHtml);
     const image = await this.storage.uploadImage(imageFile, NEWS_IMAGE_RULE);
+    const ttl = input.ttl ?? DEFAULT_NEWS_TTL;
     const news = this.news.create({
       title: input.title,
       subtitle: this.normalizeSubtitle(input.subtitle),
@@ -108,6 +118,8 @@ export class NewsService {
       publishedAt: new Date(),
       category: input.category,
       imageKey: image.key,
+      ttl,
+      expiresAt: computeNewsExpiration(ttl),
       author: authorId ? ({ id: authorId } as User) : null,
     });
 
@@ -145,6 +157,10 @@ export class NewsService {
     if (input.category !== undefined) {
       news.category = input.category;
     }
+    if (input.ttl !== undefined && input.ttl !== news.ttl) {
+      news.ttl = input.ttl;
+      news.expiresAt = computeNewsExpiration(input.ttl);
+    }
     if (image) {
       news.imageKey = image.key;
     }
@@ -179,10 +195,9 @@ export class NewsService {
     deleted: number;
     failed: number;
   }> {
-    const cutoff = getNewsExpirationCutoff(now);
     const expired = await this.news.find({
-      where: { publishedAt: LessThanOrEqual(cutoff) },
-      select: { id: true, imageKey: true, publishedAt: true },
+      where: { expiresAt: LessThanOrEqual(now) },
+      select: { id: true, imageKey: true, expiresAt: true },
     });
 
     let deleted = 0;
@@ -208,7 +223,7 @@ export class NewsService {
     }
 
     this.logger.log(
-      `Purga de noticias vencidas: detectadas=${expired.length}, eliminadas=${deleted}, fallidas=${failed}, cutoff=${cutoff.toISOString()}`,
+      `Purga de noticias vencidas: detectadas=${expired.length}, eliminadas=${deleted}, fallidas=${failed}`,
     );
 
     return { detected: expired.length, deleted, failed };
@@ -250,4 +265,8 @@ export class NewsService {
     }
     return news;
   }
+}
+
+function toIsoOrNull(value: Date | null): string | null {
+  return value ? new Date(value).toISOString() : null;
 }

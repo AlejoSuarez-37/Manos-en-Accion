@@ -31,9 +31,19 @@ const ICON_LABELS: Record<SocialLinkIcon, string> = {
 const duplicateIconMessage = (icon: SocialLinkIcon): string =>
   `Ya existe una red social con el ícono ${ICON_LABELS[icon]}`;
 
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError &&
-  (error.driverError as { code?: string } | undefined)?.code === '23505';
+const isUniqueViolation = (error: unknown): boolean => {
+  if (!(error instanceof QueryFailedError)) {
+    return false;
+  }
+  const driverError = error.driverError as
+    | { code?: string; errno?: number }
+    | undefined;
+  return (
+    driverError?.code === '23505' ||
+    driverError?.code === 'ER_DUP_ENTRY' ||
+    driverError?.errno === 1062
+  );
+};
 
 @Injectable()
 export class SocialLinksService {

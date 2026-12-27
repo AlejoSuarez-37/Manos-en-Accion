@@ -299,6 +299,11 @@ export default function NewsManager() {
                           {item.category}
                         </span>
                         <span>{formatDate(item.publishedAt)}</span>
+                        <span className="text-muted">
+                          {item.expiresAt
+                            ? `Caduca: ${formatDate(item.expiresAt)}`
+                            : "Sin caducidad"}
+                        </span>
                       </p>
                     </div>
                   </div>

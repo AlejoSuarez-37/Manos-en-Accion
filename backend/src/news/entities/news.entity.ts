@@ -21,6 +21,10 @@ export const newsCategories = [
 
 export type NewsCategory = (typeof newsCategories)[number];
 
+export const newsTtls = ['6_months', '12_months', 'indefinite'] as const;
+
+export type NewsTtl = (typeof newsTtls)[number];
+
 @Entity('news')
 export class News {
   @PrimaryGeneratedColumn('uuid')
@@ -52,6 +56,17 @@ export class News {
   @Column({ name: 'image_key' })
   imageKey: string;
 
+  @Column({
+    type: 'enum',
+    enum: [...newsTtls],
+    enumName: 'news_ttl',
+    default: '6_months',
+  })
+  ttl: NewsTtl;
+
+  @Column({ name: 'expires_at', type: 'timestamp', nullable: true })
+  expiresAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
@@ -68,6 +83,8 @@ export interface PublicNews {
   category: NewsCategory;
   authorId: string | null;
   imageUrl: string;
+  ttl: NewsTtl;
+  expiresAt: string | null;
 }
 
 export interface PublicNewsListItem {
@@ -79,6 +96,7 @@ export interface PublicNewsListItem {
   category: NewsCategory;
   authorId: string | null;
   imageUrl: string;
+  expiresAt: string | null;
 }
 
 export interface PaginatedNews {

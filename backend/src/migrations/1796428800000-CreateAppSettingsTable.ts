@@ -5,20 +5,20 @@ export class CreateAppSettingsTable1796428800000 implements MigrationInterface {
 
     async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
-    CREATE TABLE "app_settings" (
-        "key" character varying(100) NOT NULL,
-        "value" text NOT NULL,
-        "is_secret" boolean NOT NULL DEFAULT false,
-        "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-        "updated_by" uuid,
-        CONSTRAINT "PK_app_settings" PRIMARY KEY ("key"),
-        CONSTRAINT "FK_app_settings_updated_by" FOREIGN KEY ("updated_by")
-            REFERENCES "users"("id") ON DELETE SET NULL
-    )
+    CREATE TABLE app_settings (
+        \`key\` VARCHAR(100) NOT NULL,
+        value TEXT NOT NULL,
+        is_secret TINYINT(1) NOT NULL DEFAULT 0,
+        updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_by CHAR(36) NULL,
+        PRIMARY KEY (\`key\`),
+        CONSTRAINT FK_app_settings_updated_by FOREIGN KEY (updated_by)
+            REFERENCES users (id) ON DELETE SET NULL
+    ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
     }
 
     async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`DROP TABLE "app_settings"`);
+        await queryRunner.query(`DROP TABLE app_settings`);
     }
 }

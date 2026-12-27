@@ -11,7 +11,7 @@ export class AppSetting {
     @Column({ name: 'is_secret', type: 'boolean', default: false })
     isSecret: boolean;
 
-    @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+    @UpdateDateColumn({ name: 'updated_at', type: 'datetime' })
     updatedAt: Date;
 
     @Column({ name: 'updated_by', type: 'uuid', nullable: true })

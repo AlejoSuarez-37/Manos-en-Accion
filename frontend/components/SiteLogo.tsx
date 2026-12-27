@@ -46,7 +46,7 @@ export default function SiteLogo({
       width={width}
       height={height}
       priority={priority}
-      className={className}
+      className={className ? `${className} bg-white` : "bg-white"}
       onError={() => {
         if (src !== DEFAULT_SITE_LOGO) {
           setSrc(DEFAULT_SITE_LOGO);

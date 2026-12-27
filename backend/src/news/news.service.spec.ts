@@ -42,6 +42,8 @@ const noticia = (overrides: Partial<News> = {}): News =>
     category: 'Eventos',
     author: { id: 'autor-1' } as unknown as User,
     imageKey: 'news/anterior.png',
+    ttl: '6_months',
+    expiresAt: new Date('2027-05-28T10:00:00.000Z'),
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -111,6 +113,8 @@ describe('NewsService', () => {
         bodyHtml: '<p>Hola</p>',
         imageKey: 'news/nueva.png',
         author: { id: 'autor-1' },
+        ttl: '6_months',
+        expiresAt: new Date('2027-05-28T10:00:00.000Z'),
       }),
     );
     expect(result).toMatchObject({
@@ -118,8 +122,46 @@ describe('NewsService', () => {
       imageUrl: 'https://cdn/news/nueva.png',
       authorId: 'autor-1',
       publishedAt: '2026-11-28T10:00:00.000Z',
+      ttl: '6_months',
+      expiresAt: '2027-05-28T10:00:00.000Z',
     });
     expect(result).not.toHaveProperty('imageKey');
+  });
+
+  it('crea con ttl de 12 meses calculando la caducidad correspondiente', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T10:00:00.000Z'));
+
+    const result = await service.create(
+      { ...crear(), ttl: '12_months' },
+      imagen(),
+    );
+
+    expect(newsRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ttl: '12_months',
+        expiresAt: new Date('2027-11-28T10:00:00.000Z'),
+      }),
+    );
+    expect(result.expiresAt).toBe('2027-11-28T10:00:00.000Z');
+  });
+
+  it('crea con ttl indefinido dejando la caducidad en null', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T10:00:00.000Z'));
+
+    const result = await service.create(
+      { ...crear(), ttl: 'indefinite' },
+      imagen(),
+    );
+
+    expect(newsRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ttl: 'indefinite',
+        expiresAt: null,
+      }),
+    );
+    expect(result.expiresAt).toBeNull();
   });
 
   it('previsualiza normalizando el contenido sin persistir ni subir imágenes', () => {
@@ -138,6 +180,8 @@ describe('NewsService', () => {
       bodyHtml: '<p>Hola</p>',
       publishedAt: '2026-11-28T10:00:00.000Z',
       category: 'Eventos',
+      ttl: '6_months',
+      expiresAt: '2027-05-28T10:00:00.000Z',
     });
     expect(storage.uploadImage).not.toHaveBeenCalled();
     expect(newsRepo.save).not.toHaveBeenCalled();
@@ -330,6 +374,46 @@ describe('NewsService', () => {
     expect(storage.delete).not.toHaveBeenCalledWith('news/anterior.png');
   });
 
+  it('reinicia el timer de caducidad cuando cambia el ttl', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T10:00:00.000Z'));
+    newsRepo.findOne.mockResolvedValueOnce(noticia());
+
+    await service.update(idNoticia, { ttl: '12_months' });
+
+    expect(newsRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ttl: '12_months',
+        expiresAt: new Date('2027-12-01T10:00:00.000Z'),
+      }),
+    );
+  });
+
+  it('reinicia el timer a null cuando pasa a indefinido', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T10:00:00.000Z'));
+    newsRepo.findOne.mockResolvedValueOnce(noticia());
+
+    await service.update(idNoticia, { ttl: 'indefinite' });
+
+    expect(newsRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({ ttl: 'indefinite', expiresAt: null }),
+    );
+  });
+
+  it('conserva la caducidad cuando el ttl no cambia', async () => {
+    newsRepo.findOne.mockResolvedValueOnce(noticia());
+
+    await service.update(idNoticia, { title: 'Solo título', ttl: '6_months' });
+
+    expect(newsRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ttl: '6_months',
+        expiresAt: new Date('2027-05-28T10:00:00.000Z'),
+      }),
+    );
+  });
+
   it('purga la imagen antes de eliminar la noticia', async () => {
     newsRepo.findOne.mockResolvedValueOnce(noticia());
 
@@ -338,7 +422,6 @@ describe('NewsService', () => {
     expect(storage.deleteRequired).toHaveBeenCalledWith('news/anterior.png');
     expect(newsRepo.delete).toHaveBeenCalledWith({ id: idNoticia });
   });
-
   it('no borra la fila si falla la purga en Cloudinary', async () => {
     newsRepo.findOne.mockResolvedValueOnce(noticia());
     storage.deleteRequired.mockRejectedValueOnce(new Error('Cloudinary caído'));
@@ -354,12 +437,12 @@ describe('NewsService', () => {
       {
         id: 'old-1',
         imageKey: 'news/old-1.png',
-        publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+        expiresAt: new Date('2026-01-01T00:00:00.000Z'),
       },
       {
         id: 'old-2',
         imageKey: 'news/old-2.png',
-        publishedAt: new Date('2026-06-10T00:00:00.000Z'),
+        expiresAt: new Date('2026-06-10T00:00:00.000Z'),
       },
     ]);
 
@@ -367,9 +450,9 @@ describe('NewsService', () => {
 
     expect(newsRepo.find).toHaveBeenCalledWith({
       where: {
-        publishedAt: LessThanOrEqual(new Date('2026-06-16T10:00:00.000Z')),
+        expiresAt: LessThanOrEqual(new Date('2026-12-16T10:00:00.000Z')),
       },
-      select: { id: true, imageKey: true, publishedAt: true },
+      select: { id: true, imageKey: true, expiresAt: true },
     });
     expect(storage.deleteRequired).toHaveBeenCalledTimes(2);
     expect(storage.deleteRequired).toHaveBeenNthCalledWith(1, 'news/old-1.png');
@@ -395,12 +478,12 @@ describe('NewsService', () => {
       {
         id: 'old-1',
         imageKey: 'news/old-1.png',
-        publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+        expiresAt: new Date('2026-01-01T00:00:00.000Z'),
       },
       {
         id: 'old-2',
         imageKey: 'news/old-2.png',
-        publishedAt: new Date('2026-01-02T00:00:00.000Z'),
+        expiresAt: new Date('2026-01-02T00:00:00.000Z'),
       },
     ]);
     storage.deleteRequired
@@ -486,6 +569,19 @@ describe('esquemas de noticias', () => {
     ).toBe(false);
   });
 
+  it('acepta un ttl válido opcional y rechaza uno inválido', () => {
+    expect(createNewsSchema.parse(validInput).ttl).toBeUndefined();
+    expect(
+      createNewsSchema.parse({ ...validInput, ttl: '12_months' }).ttl,
+    ).toBe('12_months');
+    expect(
+      createNewsSchema.safeParse({ ...validInput, ttl: '5_years' }).success,
+    ).toBe(false);
+    expect(
+      updateNewsSchema.parse({ ttl: 'indefinite' }),
+    ).toEqual({ ttl: 'indefinite' });
+  });
+
   it('convierte page y limit a números y rechaza valores fuera de rango', () => {
     expect(listNewsQuerySchema.parse({ page: '2', limit: '20' })).toEqual({
       page: 2,
@@ -546,6 +642,8 @@ describe('mapper de noticias', () => {
       category: 'Eventos',
       author,
       imageKey: 'news/portada',
+      ttl: '6_months',
+      expiresAt: new Date('2027-05-28T10:00:00.000Z'),
     }) as unknown as News;
 
   it('expone la URL de la imagen y no la clave, y normaliza la fecha', () => {
@@ -563,12 +661,37 @@ describe('mapper de noticias', () => {
       category: 'Eventos',
       authorId: 'autor-1',
       imageUrl: 'https://cdn.test/news/portada.png',
+      ttl: '6_months',
+      expiresAt: '2027-05-28T10:00:00.000Z',
     });
     expect(getUrl).toHaveBeenCalledWith(
       'news/portada',
       expect.objectContaining({ folder: 'news' }),
     );
     expect(result).not.toHaveProperty('imageKey');
+  });
+
+  it('expone expiresAt null para noticias sin caducidad', () => {
+    const storage = {
+      getUrl: () => 'https://cdn.test/news/portada.png',
+    } as unknown as StorageService;
+
+    const indefinite = {
+      id: 'noticia-1',
+      title: 'Título',
+      subtitle: undefined,
+      bodyHtml: '<p>Cuerpo</p>',
+      publishedAt: new Date('2026-11-28T10:00:00.000Z'),
+      category: 'Eventos',
+      imageKey: 'news/portada',
+      ttl: 'indefinite',
+      expiresAt: null,
+    } as unknown as News;
+
+    const result = toPublicNews(indefinite, storage);
+
+    expect(result.ttl).toBe('indefinite');
+    expect(result.expiresAt).toBeNull();
   });
 
   it('devuelve authorId null cuando la relación no está cargada', () => {
@@ -589,5 +712,7 @@ describe('mapper de noticias', () => {
     expect(result.excerpt).toBe('Cuerpo');
     expect(result).not.toHaveProperty('bodyHtml');
     expect(result.imageUrl).toBe('https://cdn.test/news/portada.png');
+    expect(result.expiresAt).toBe('2027-05-28T10:00:00.000Z');
+    expect(result).not.toHaveProperty('ttl');
   });
 });

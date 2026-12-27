@@ -11,6 +11,12 @@ import {
 } from "react";
 import { ApiError } from "@/lib/api";
 import {
+  SPONSOR_CANVAS_HEIGHT,
+  SPONSOR_CANVAS_WIDTH,
+  SPONSOR_CONTENT_MAX_WIDTH_RATIO,
+  normalizeSponsorImage,
+} from "@/lib/sponsor-normalizer";
+import {
   createSponsor,
   deleteSponsor,
   getSponsors,
@@ -22,6 +28,9 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_NAME = 120;
 const MAX_URL = 2048;
+const CONTENT_WIDTH_PERCENT = Math.round(
+  SPONSOR_CONTENT_MAX_WIDTH_RATIO * 100,
+);
 
 type LoadStatus = "loading" | "ready" | "error";
 type Feedback = { kind: "success" | "error"; message: string } | null;
@@ -39,6 +48,7 @@ export default function SponsorsManager() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef("");
+  const validationIdRef = useRef(0);
   const [sponsors, setSponsors] = useState<PublicSponsor[]>([]);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -115,6 +125,7 @@ export default function SponsorsManager() {
   }
 
   function clearImage() {
+    validationIdRef.current += 1;
     setFile(null);
     updatePreview(null);
     if (inputRef.current) {
@@ -122,8 +133,9 @@ export default function SponsorsManager() {
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0] ?? null;
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const selected = input.files?.[0] ?? null;
     setFeedback(null);
 
     if (!selected) {
@@ -136,7 +148,7 @@ export default function SponsorsManager() {
         kind: "error",
         message: "El logo debe ser JPG, PNG o WebP.",
       });
-      event.target.value = "";
+      input.value = "";
       clearImage();
       return;
     }
@@ -146,13 +158,33 @@ export default function SponsorsManager() {
         kind: "error",
         message: "La imagen no puede superar los 5 MiB.",
       });
-      event.target.value = "";
+      input.value = "";
       clearImage();
       return;
     }
 
-    setFile(selected);
-    updatePreview(selected);
+    const validationId = validationIdRef.current + 1;
+    validationIdRef.current = validationId;
+    let normalized: File;
+
+    try {
+      normalized = await normalizeSponsorImage(selected);
+    } catch {
+      if (validationId !== validationIdRef.current) return;
+      setFeedback({
+        kind: "error",
+        message:
+          "No pudimos procesar la imagen de la marca. Probá con otra imagen.",
+      });
+      input.value = "";
+      clearImage();
+      return;
+    }
+
+    if (validationId !== validationIdRef.current) return;
+
+    setFile(normalized);
+    updatePreview(normalized);
   }
 
   function resetForm() {
@@ -314,8 +346,11 @@ export default function SponsorsManager() {
               {editingId ? "Editar marca" : "Cargar marca"}
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Logo recomendado en PNG o WebP con fondo transparente. Formatos
-              JPG, PNG o WebP hasta 5 MiB.
+              Dimensiones recomendadas: {SPONSOR_CANVAS_WIDTH}×
+              {SPONSOR_CANVAS_HEIGHT} px (2:1). Usá PNG o WebP con fondo
+              transparente o blanco. El logo se
+              recorta y centra automáticamente ocupando ~{CONTENT_WIDTH_PERCENT}% del ancho.
+              Formatos JPG, PNG o WebP hasta 5 MiB.
             </p>
           </div>
 
@@ -400,7 +435,7 @@ export default function SponsorsManager() {
               <div
                 role="img"
                 aria-label="Vista previa del logo"
-                className="h-28 w-44 shrink-0 rounded-xl border border-line bg-white bg-cover bg-center bg-no-repeat"
+                className="aspect-[2/1] w-64 shrink-0 overflow-hidden rounded-xl border border-line bg-white bg-cover bg-center bg-no-repeat"
                 style={{ backgroundImage: `url(${imagePreview})` }}
               />
               <div className="flex flex-col gap-2">

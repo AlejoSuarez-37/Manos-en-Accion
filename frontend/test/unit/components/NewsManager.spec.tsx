@@ -43,6 +43,7 @@ const newsList: PaginatedNews = {
       category: "Eventos",
       authorId: null,
       imageUrl: "/logo.jpg",
+      expiresAt: "2026-07-15T12:00:00.000Z",
     },
   ],
   total: 1,
@@ -60,6 +61,8 @@ const fullNews: PublicNews = {
   category: "Eventos",
   authorId: null,
   imageUrl: "/logo.jpg",
+  ttl: "6_months",
+  expiresAt: "2026-07-15T12:00:00.000Z",
 };
 
 describe("NewsManager", () => {

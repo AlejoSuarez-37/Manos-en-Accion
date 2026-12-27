@@ -19,6 +19,8 @@ export const toPublicNews = (
   category: news.category,
   authorId: news.author?.id ?? null,
   imageUrl: storage.getUrl(news.imageKey, NEWS_IMAGE_RULE),
+  ttl: news.ttl,
+  expiresAt: news.expiresAt ? new Date(news.expiresAt).toISOString() : null,
 });
 
 export const toPublicNewsListItem = (
@@ -33,4 +35,5 @@ export const toPublicNewsListItem = (
   category: news.category,
   authorId: news.author?.id ?? null,
   imageUrl: storage.getUrl(news.imageKey, NEWS_IMAGE_RULE),
+  expiresAt: news.expiresAt ? new Date(news.expiresAt).toISOString() : null,
 });
