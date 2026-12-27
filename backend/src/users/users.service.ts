@@ -125,6 +125,16 @@ export class UsersService {
   }
 }
 
-const isUniqueViolation = (error: unknown): boolean =>
-  error instanceof QueryFailedError &&
-  (error.driverError as { code?: string } | undefined)?.code === '23505';
+const isUniqueViolation = (error: unknown): boolean => {
+  if (!(error instanceof QueryFailedError)) {
+    return false;
+  }
+  const driverError = error.driverError as
+    | { code?: string; errno?: number }
+    | undefined;
+  return (
+    driverError?.code === '23505' ||
+    driverError?.code === 'ER_DUP_ENTRY' ||
+    driverError?.errno === 1062
+  );
+};

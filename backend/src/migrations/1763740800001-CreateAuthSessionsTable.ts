@@ -6,28 +6,28 @@ export class CreateAuthSessionsTable1763740800001
 
     async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
-    CREATE TABLE "auth_sessions" (
-        "id" character varying(64) NOT NULL,
-        "user_id" character varying(255) NOT NULL,
-        "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
-        "expires_at" TIMESTAMP WITH TIME ZONE NOT NULL,
-        "last_active_at" TIMESTAMP WITH TIME ZONE NOT NULL,
-        "mfa" jsonb,
-        "metadata" jsonb,
-        CONSTRAINT "PK_auth_sessions" PRIMARY KEY ("id")
-    )
+    CREATE TABLE auth_sessions (
+        id VARCHAR(64) NOT NULL,
+        user_id VARCHAR(255) NOT NULL,
+        created_at DATETIME(6) NOT NULL,
+        expires_at DATETIME(6) NOT NULL,
+        last_active_at DATETIME(6) NOT NULL,
+        mfa JSON NULL,
+        metadata JSON NULL,
+        PRIMARY KEY (id)
+    ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
         await queryRunner.query(
-            `CREATE INDEX "IDX_auth_sessions_user_id" ON "auth_sessions" ("user_id")`,
+            `CREATE INDEX IDX_auth_sessions_user_id ON auth_sessions (user_id)`,
         );
         await queryRunner.query(
-            `CREATE INDEX "IDX_auth_sessions_expires_at" ON "auth_sessions" ("expires_at")`,
+            `CREATE INDEX IDX_auth_sessions_expires_at ON auth_sessions (expires_at)`,
         );
     }
 
     async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`DROP INDEX "IDX_auth_sessions_expires_at"`);
-        await queryRunner.query(`DROP INDEX "IDX_auth_sessions_user_id"`);
-        await queryRunner.query(`DROP TABLE "auth_sessions"`);
+        await queryRunner.query(`DROP INDEX IDX_auth_sessions_expires_at ON auth_sessions`);
+        await queryRunner.query(`DROP INDEX IDX_auth_sessions_user_id ON auth_sessions`);
+        await queryRunner.query(`DROP TABLE auth_sessions`);
     }
 }

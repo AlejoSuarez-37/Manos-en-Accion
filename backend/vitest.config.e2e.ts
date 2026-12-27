@@ -17,7 +17,7 @@ export default defineConfig({
       CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
       TEST_DATABASE_URL:
         process.env.TEST_DATABASE_URL ??
-        'postgresql://postgres:postgres@localhost:5432/manos_en_accion_test',
+        'mariadb://root:root@localhost:3306/manos_en_accion_test',
       SESSION_IDLE_TTL: process.env.SESSION_IDLE_TTL ?? '1d',
       SESSION_ABSOLUTE_TTL: process.env.SESSION_ABSOLUTE_TTL ?? '7d',
       SEED_ADMIN_EMAIL:

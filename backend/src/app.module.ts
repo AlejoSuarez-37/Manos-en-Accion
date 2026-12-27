@@ -61,7 +61,9 @@ import { DonationsModule } from './donations/donations.module.js';
         const isTest = config.get<string>('NODE_ENV') === 'test';
 
         return {
-          type: 'postgres',
+          type: 'mariadb',
+          charset: 'utf8mb4',
+          timezone: 'Z',
           url: config.getOrThrow<string>(
             isTest ? 'TEST_DATABASE_URL' : 'DATABASE_URL',
           ),
