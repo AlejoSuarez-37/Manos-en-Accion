@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SponsorsManager from "@/components/admin/SponsorsManager";
+import { normalizeSponsorImage } from "@/lib/sponsor-normalizer";
 import {
   createSponsor,
   deleteSponsor,
@@ -17,6 +18,9 @@ const sponsorsApi = vi.hoisted(() => ({
   updateSponsor: vi.fn(),
   deleteSponsor: vi.fn(),
 }));
+const sponsorNormalizerApi = vi.hoisted(() => ({
+  normalizeSponsorImage: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -27,10 +31,18 @@ vi.mock("@/lib/sponsors", async (importOriginal) => {
   return { ...actual, ...sponsorsApi };
 });
 
+vi.mock("@/lib/sponsor-normalizer", async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import("@/lib/sponsor-normalizer")
+  >();
+  return { ...actual, ...sponsorNormalizerApi };
+});
+
 const mockedGetSponsors = vi.mocked(getSponsors);
 const mockedCreateSponsor = vi.mocked(createSponsor);
 const mockedUpdateSponsor = vi.mocked(updateSponsor);
 const mockedDeleteSponsor = vi.mocked(deleteSponsor);
+const mockedNormalizeSponsorImage = vi.mocked(normalizeSponsorImage);
 
 const north: PublicSponsor = {
   id: "sponsor-1",
@@ -50,6 +62,10 @@ function imageFile(name = "logo.png", type = "image/png"): File {
   return new File(["imagen"], name, { type });
 }
 
+function normalizedImageFile(name = "logo-normalizada.png"): File {
+  return new File(["normalizada"], name, { type: "image/png" });
+}
+
 function chooseImage(file: File) {
   fireEvent.change(screen.getByLabelText("Logo de la marca"), {
     target: { files: [file] },
@@ -63,7 +79,11 @@ describe("SponsorsManager", () => {
     mockedCreateSponsor.mockReset();
     mockedUpdateSponsor.mockReset();
     mockedDeleteSponsor.mockReset();
+    mockedNormalizeSponsorImage.mockReset();
     mockedGetSponsors.mockResolvedValue([north, puentes]);
+    mockedNormalizeSponsorImage.mockImplementation(async (file) =>
+      normalizedImageFile(file.name.replace(/\.[^.]+$/, "") + ".png"),
+    );
     Object.defineProperty(URL, "createObjectURL", {
       configurable: true,
       value: vi.fn(() => "blob:preview"),
@@ -112,6 +132,50 @@ describe("SponsorsManager", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "El logo debe ser JPG, PNG o WebP.",
     );
+    expect(mockedNormalizeSponsorImage).not.toHaveBeenCalled();
+  });
+
+  it("muestra la especificación y una vista previa 2:1 fiel a la tarjeta", async () => {
+    render(<SponsorsManager />);
+    await screen.findByText("NORTE");
+
+    expect(
+      screen.getByText(
+        /Dimensiones recomendadas: 1000×500 px \(2:1\)/,
+      ),
+    ).toBeInTheDocument();
+
+    chooseImage(imageFile());
+    const preview = await screen.findByRole("img", {
+      name: "Vista previa del logo",
+    });
+
+    expect(preview).toHaveClass(
+      "aspect-[2/1]",
+      "w-64",
+      "overflow-hidden",
+      "rounded-xl",
+      "border",
+      "border-line",
+      "bg-white",
+      "bg-cover",
+      "bg-center",
+    );
+  });
+
+  it("muestra un error si no se puede normalizar la imagen", async () => {
+    mockedNormalizeSponsorImage.mockRejectedValue(new Error("canvas"));
+    render(<SponsorsManager />);
+    await screen.findByText("NORTE");
+
+    chooseImage(imageFile());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No pudimos procesar la imagen de la marca. Probá con otra imagen.",
+    );
+    expect(
+      screen.queryByRole("img", { name: "Vista previa del logo" }),
+    ).not.toBeInTheDocument();
   });
 
   it("rechaza sitios web que no empiezan con http o https", async () => {
@@ -135,9 +199,11 @@ describe("SponsorsManager", () => {
     expect(mockedCreateSponsor).not.toHaveBeenCalled();
   });
 
-  it("crea una marca con imagen y avisa el resultado", async () => {
+  it("crea una marca con imagen normalizada y avisa el resultado", async () => {
     const user = userEvent.setup();
     const file = imageFile();
+    const normalized = normalizedImageFile("marca-normalizada.png");
+    mockedNormalizeSponsorImage.mockResolvedValue(normalized);
     mockedCreateSponsor.mockResolvedValue(puentes);
 
     render(<SponsorsManager />);
@@ -150,6 +216,9 @@ describe("SponsorsManager", () => {
       target: { value: "https://example.com/nueva" },
     });
     chooseImage(file);
+    await screen.findByRole("img", { name: "Vista previa del logo" });
+    expect(mockedNormalizeSponsorImage).toHaveBeenCalledWith(file);
+    expect(screen.getByText("marca-normalizada.png")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Agregar marca" }));
 
@@ -158,7 +227,7 @@ describe("SponsorsManager", () => {
         name: "Marca Nueva",
         websiteUrl: "https://example.com/nueva",
       },
-      file,
+      normalized,
     );
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Marca agregada correctamente.",

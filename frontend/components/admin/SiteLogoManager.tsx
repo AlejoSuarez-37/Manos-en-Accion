@@ -9,6 +9,12 @@ import {
   type FormEvent,
 } from "react";
 import { ApiError } from "@/lib/api";
+import { getImageDimensions } from "@/lib/image-dimensions";
+import {
+  LOGO_CONTENT_RATIO,
+  NORMALIZED_LOGO_SIZE,
+  normalizeLogoImage,
+} from "@/lib/logo-normalizer";
 import {
   DEFAULT_SITE_LOGO,
   createSiteLogo,
@@ -19,6 +25,8 @@ import {
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MIN_LOGO_SIDE = 512;
+const CONTENT_PERCENT = Math.round(LOGO_CONTENT_RATIO * 100);
 
 type LoadStatus = "loading" | "ready" | "error";
 type Feedback = { kind: "success" | "error"; message: string } | null;
@@ -30,6 +38,7 @@ export default function SiteLogoManager() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef("");
+  const validationIdRef = useRef(0);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null);
@@ -96,6 +105,7 @@ export default function SiteLogoManager() {
   }
 
   function clearSelectedImage() {
+    validationIdRef.current += 1;
     setFile(null);
     updatePreview(null);
     if (inputRef.current) {
@@ -103,8 +113,9 @@ export default function SiteLogoManager() {
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0] ?? null;
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const selected = input.files?.[0] ?? null;
     setFeedback(null);
     setConfirmDelete(false);
 
@@ -118,7 +129,7 @@ export default function SiteLogoManager() {
         kind: "error",
         message: "El logo debe ser JPG, PNG o WebP.",
       });
-      event.target.value = "";
+      input.value = "";
       clearSelectedImage();
       return;
     }
@@ -128,13 +139,72 @@ export default function SiteLogoManager() {
         kind: "error",
         message: "La imagen no puede superar los 5 MiB.",
       });
-      event.target.value = "";
+      input.value = "";
       clearSelectedImage();
       return;
     }
 
-    setFile(selected);
-    updatePreview(selected);
+    const validationId = validationIdRef.current + 1;
+    validationIdRef.current = validationId;
+    const dimensions = await getImageDimensions(selected).catch(() => null);
+
+    if (validationId !== validationIdRef.current) return;
+
+    if (
+      !dimensions ||
+      dimensions.width <= 0 ||
+      dimensions.height <= 0
+    ) {
+      setFeedback({
+        kind: "error",
+        message:
+          "No pudimos leer las dimensiones de la imagen. Probá con otra imagen.",
+      });
+      input.value = "";
+      clearSelectedImage();
+      return;
+    }
+
+    if (dimensions.width !== dimensions.height) {
+      setFeedback({
+        kind: "error",
+        message: "El logo debe ser cuadrado (1:1).",
+      });
+      input.value = "";
+      clearSelectedImage();
+      return;
+    }
+
+    if (dimensions.width < MIN_LOGO_SIDE) {
+      setFeedback({
+        kind: "error",
+        message: `El logo debe medir al menos ${MIN_LOGO_SIDE}×${MIN_LOGO_SIDE} px.`,
+      });
+      input.value = "";
+      clearSelectedImage();
+      return;
+    }
+
+    let normalized: File;
+
+    try {
+      normalized = await normalizeLogoImage(selected);
+    } catch {
+      if (validationId !== validationIdRef.current) return;
+      setFeedback({
+        kind: "error",
+        message:
+          "No pudimos procesar la imagen del logo. Probá con otra imagen.",
+      });
+      input.value = "";
+      clearSelectedImage();
+      return;
+    }
+
+    if (validationId !== validationIdRef.current) return;
+
+    setFile(normalized);
+    updatePreview(normalized);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -287,11 +357,9 @@ export default function SiteLogoManager() {
             </p>
 
             <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div
-                role="img"
-                aria-label="Vista previa del logo actual"
-                className="h-32 w-32 shrink-0 rounded-xl border border-line bg-white bg-contain bg-center bg-no-repeat"
-                style={{ backgroundImage: `url(${currentLogoUrl})` }}
+              <LogoContrastPreview
+                url={currentLogoUrl}
+                label="Vista previa del logo actual"
               />
               <span className="text-sm font-medium text-foreground">
                 {currentImageUrl ? "Logo personalizado" : "Logo predeterminado"}
@@ -304,8 +372,11 @@ export default function SiteLogoManager() {
               {currentImageUrl ? "Reemplazar logo" : "Cargar logo"}
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Formatos JPG, PNG o WebP hasta 5 MiB. Se recomienda PNG o WebP
-              con fondo transparente.
+              Dimensiones recomendadas: {NORMALIZED_LOGO_SIZE}×
+              {NORMALIZED_LOGO_SIZE} px (1:1); mínimo {MIN_LOGO_SIDE}×
+              {MIN_LOGO_SIDE} px. Formatos JPG, PNG o WebP hasta 5 MiB. Se
+              recomienda PNG o WebP con fondo transparente: se muestra sobre
+              fondo blanco en el encabezado y el pie de página.
             </p>
 
             <form onSubmit={handleSubmit} noValidate className="mt-5">
@@ -330,11 +401,9 @@ export default function SiteLogoManager() {
 
               {file ? (
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div
-                    role="img"
-                    aria-label="Vista previa del nuevo logo"
-                    className="h-24 w-24 shrink-0 rounded-xl border border-line bg-white bg-contain bg-center bg-no-repeat"
-                    style={{ backgroundImage: `url(${previewUrl})` }}
+                  <LogoContrastPreview
+                    url={previewUrl}
+                    label="Vista previa del nuevo logo"
                   />
                   <div className="flex flex-col gap-2">
                     <p className="text-xs text-muted">{file.name}</p>
@@ -416,6 +485,41 @@ export default function SiteLogoManager() {
           ) : null}
         </>
       ) : null}
+    </div>
+  );
+}
+
+function LogoContrastPreview({ url, label }: { url: string; label: string }) {
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="flex shrink-0 flex-wrap gap-3"
+    >
+      <div className="flex flex-col items-center gap-1.5">
+        <div
+          aria-hidden="true"
+          className="h-28 w-28 rounded-xl border border-line bg-white bg-contain bg-center bg-no-repeat"
+          style={{ backgroundImage: `url(${url})` }}
+        />
+        <span className="text-[11px] font-medium text-muted">
+          Encabezado (fondo blanco)
+        </span>
+      </div>
+      <div className="flex flex-col items-center gap-1.5">
+        <div
+          aria-hidden="true"
+          className="flex h-28 w-28 items-center justify-center rounded-xl border border-line bg-brand-blue"
+        >
+          <div
+            className="h-14 w-14 shrink-0 rounded-xl bg-white bg-contain bg-center bg-no-repeat"
+            style={{ backgroundImage: `url(${url})` }}
+          />
+        </div>
+        <span className="text-[11px] font-medium text-muted">
+          Pie (fondo azul)
+        </span>
+      </div>
     </div>
   );
 }

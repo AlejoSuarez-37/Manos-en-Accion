@@ -50,10 +50,9 @@ describe("SiteFooter", () => {
     );
     expect(screen.getByText("Seguinos")).toBeInTheDocument();
 
-    expect(screen.getByAltText("Manos en Acción")).toHaveAttribute(
-      "src",
-      "/logo.jpg",
-    );
+    const logo = screen.getByAltText("Manos en Acción");
+    expect(logo).toHaveAttribute("src", "/logo.jpg");
+    expect(logo).toHaveClass("bg-white", "rounded-xl");
     expect(
       screen.getByText("info@manosenaccionargentina.org"),
     ).toBeInTheDocument();
